@@ -32,3 +32,7 @@ hatchling build && pip install -e .
     - Check the latent mappings (convolutional / linear / LoRA), the extra decoder input `h` and the DTW reconstruction terms of the ELBO
     - Check the hierarchical KL against the general Gaussian KL, the helpers (`reconstruct`, `reconstruct_ignoring_latent_spaces`, `generate`), a training step, the config round-trip and the guards
     - Train it for a few epochs on synthetic data with `jade.training.vae`
+- [`./EEG_Dataset_lazy_load.py`](EEG_Dataset_lazy_load.py) :
+    - Save synthetic data in a `.npy` file and create an `EEG_Dataset` with `lazy_load = True` (from the path and from a `numpy.memmap`)
+    - Check that it returns exactly the same trials and labels of the dataset loaded in memory
+    - Check that pickling does not copy the data, a `DataLoader` with several workers, a `ConcatDataset` of lazy datasets, the plot methods and the guards
