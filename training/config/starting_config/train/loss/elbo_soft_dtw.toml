@@ -5,7 +5,7 @@
 # NOTE: this file has NO [loss] header on purpose (it is nested under the training config by 0_prepare_config.py).
 name = "elbo"
 
-reconstruction_type = "soft_dtw"
+reconstruction_type = "block_dtw"
 alpha = 1.0
 beta = 1.0
 reduction = "mean"
@@ -19,7 +19,7 @@ dtw_implementation = "mag"
 # Smoothing of the soft-min (> 0).
 dtw_gamma = 1.0
 # Compute the SoftDTW divergence instead of the SoftDTW.
-dtw_normalize = false
+dtw_normalize = true
 # Number of time samples per block. Used only if reconstruction_type = "block_dtw".
 dtw_block_size = 128
 # Average the DTW over the channels instead of summing it.

@@ -30,6 +30,14 @@ optimizer="adamw" # Possible options are :  adam, adamw, lbfgs, rmsprop, sgd, ad
 lr_scheduler="exponential_lr" # If empty, no lr scheduler will be used. Options are : cosine_annealing_lr, cosine_annealing_warm_restarts, cyclic_lr, exponential_lr, step_lr, exponential_lr_hvEEGNet (hvEEGNet paper)
 wandb_config_name="wandb" # If empty, no wandb will be used. Otherwise, specify the name of the wandb config file to use (without the .toml extension). The config file must be located in ./training/config/starting_config/train/. Use "wandb_hvEEGNet" to log the hvEEGNet runs in their own project
 
+dataset_config_name="dataset_hvEEGNet"
+model_name="hvEEGNet"
+training_config_name="training_hvEEGNet"
+loss="elbo_soft_dtw"
+optimizer="adamw_hvEEGNet"
+lr_scheduler="exponential_lr_hvEEGNet"
+wandb_config_name="wandb_hvEEGNet"
+
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 # Case insensitive paths
 
