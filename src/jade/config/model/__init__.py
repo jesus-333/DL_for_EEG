@@ -11,6 +11,7 @@ Configuration objects that describe a :mod:`jade.model` network, following the `
 * :class:`~jade.config.model.vEEGNet_cfg.vEEGNet_config` - :class:`~jade.model.vEEGNet.vEEGNet` (a variational autoencoder, so it has no classifier wrapper).
 * :class:`~jade.config.model.hvEEGNet_cfg.hvEEGNet_config` - :class:`~jade.model.hvEEGNet.hvEEGNet` (the hierarchical variational autoencoder, no classifier wrapper either).
 * :class:`~jade.config.model.braindecode_pooling_extension_cfg.braindecode_wrapper_config` - :class:`~jade.model.braindecode_pooling_extension.braindecode_pooling_wrapper` (any ``braindecode`` model, with its pooling layers swapped).
+* :class:`~jade.config.model.hvEEGNet_V2_cfg.hvEEGNet_V2_config` - :class:`~jade.model.hvEEGNet_V2.hvEEGNet_V2` (hvEEGNet wrapped in the Attention-Channel Map, a composite config with the ``[acm]`` and ``[hveegnet]`` sections). It is experimental: it needs an ad-hoc training script.
 * :class:`~jade.config.model.acm_cfg.acm_config` - :class:`~jade.model.acm.acm_encoder` / :class:`~jade.model.acm.acm_decoder` (the Attention-Channel Map). It is not in :data:`MODEL_CONFIG_REGISTRY`: the two layers are not standalone models, build them with :func:`~jade.model.acm.get_acm_layers`.
 
 Every model config carries its ``name`` inside; that value is what :func:`~jade.model.get_model` uses to pick the model class.
@@ -35,6 +36,7 @@ from jade.config.model.vEEGNet_cfg import vEEGNet_config
 from jade.config.model.hvEEGNet_cfg import hvEEGNet_config
 from jade.config.model.braindecode_pooling_extension_cfg import braindecode_wrapper_config
 from jade.config.model.acm_cfg import acm_config
+from jade.config.model.hvEEGNet_V2_cfg import hvEEGNet_V2_config
 from jade.config.model.pooling_1d_cfg import (
     pooling_config,
     avg_pooling_config,
@@ -72,6 +74,9 @@ MODEL_CONFIG_REGISTRY = {
     "vae_eegnet"                 : vEEGNet_config,
     "hveegnet"                   : hvEEGNet_config,
     "hierarchical_veegnet"       : hvEEGNet_config,
+    # hvEEGNet V2 (hvEEGNet + Attention-Channel Map) is experimental: it can be built and (de)serialized, but it needs an ad-hoc training script.
+    "hveegnet_v2"                : hvEEGNet_V2_config,
+    "hveegnet_acm"               : hvEEGNet_V2_config,
     "braindecode_wrapper"        : braindecode_wrapper_config,
     "braindecode"                : braindecode_wrapper_config,
     "braindecode_pooling"        : braindecode_wrapper_config,
@@ -123,6 +128,7 @@ __all__ = [
     "hvEEGNet_config",
     "braindecode_wrapper_config",
     "acm_config",
+    "hvEEGNet_V2_config",
     "MODEL_CONFIG_REGISTRY",
     "get_model_config",
     # Pooling configs

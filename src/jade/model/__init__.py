@@ -27,6 +27,7 @@ from jade.model.vEEGNet import vEEGNet
 from jade.model.hvEEGNet import hvEEGNet
 from jade.model.braindecode_pooling_extension import braindecode_pooling_wrapper
 from jade.model.acm import acm_encoder, acm_decoder, get_acm_layers
+from jade.model.hvEEGNet_V2 import hvEEGNet_V2
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 # Public API
@@ -44,6 +45,7 @@ __all__ = [
     "TIDNet_Classifier",
     "vEEGNet",
     "hvEEGNet",
+    "hvEEGNet_V2",
     "braindecode_pooling_wrapper",
     "acm_encoder",
     "acm_decoder",
@@ -79,6 +81,9 @@ MODEL_REGISTRY = {
     "vae_eegnet"                 : vEEGNet,
     "hveegnet"                   : hvEEGNet,
     "hierarchical_veegnet"       : hvEEGNet,
+    # Experimental (task = 'experimental'): its forward needs the electrode positions, so it is trained by an ad-hoc script.
+    "hveegnet_v2"                : hvEEGNet_V2,
+    "hveegnet_acm"               : hvEEGNet_V2,
     "braindecode_wrapper"        : braindecode_pooling_wrapper,
     "braindecode"                : braindecode_pooling_wrapper,
     "braindecode_pooling"        : braindecode_pooling_wrapper,

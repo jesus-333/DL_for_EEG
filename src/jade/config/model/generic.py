@@ -23,6 +23,15 @@ from typing import ClassVar
 from jade.config.generic import generic_config
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+# Module constants
+
+# Families of training objective a model can declare through its ``task`` class attribute.
+# - 'classification': the forward returns class scores, trained by jade.training.classifier.
+# - 'generative'    : the forward returns a reconstruction and the parameters of the latent distribution(s), trained by jade.training.vae.
+# - 'experimental'  : the model needs an ad-hoc training procedure, not available in jade.training.
+MODEL_TASKS = ("classification", "generative", "experimental")
+
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 # Model config base class
 
 @dataclass
@@ -40,8 +49,9 @@ class model_config(generic_config) :
     Attributes
     ----------
     task : str
-        The family of training objective the model is meant for, either ``'classification'`` (the default) or ``'generative'``.
+        The family of training objective the model is meant for, one of ``MODEL_TASKS``: ``'classification'`` (the default), ``'generative'`` or ``'experimental'``.
         A concrete config overrides it when the model is not a classifier, e.g. :class:`~jade.config.model.vEEGNet_cfg.vEEGNet_config`.
+        ``'experimental'`` labels a model that fits neither family and needs an ad-hoc training procedure that is not (yet) part of :mod:`jade.training` (e.g. :class:`~jade.config.model.hvEEGNet_V2_cfg.hvEEGNet_V2_config`, whose forward needs the electrode positions). Such a model can be built and (de)serialized like any other, but the training functions of the package refuse it.
         It is used by :func:`~jade.training.support_training.cross_check_config` to reject a model paired with a loss that cannot consume its output.
     """
 

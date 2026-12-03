@@ -79,6 +79,7 @@ from jade.config.model import (
     hvEEGNet_config,
     braindecode_wrapper_config,
     acm_config,
+    hvEEGNet_V2_config,
     MODEL_CONFIG_REGISTRY,
     get_model_config,
     pooling_config,
@@ -143,6 +144,7 @@ __all__ = [
     "tidnet_pooling_config",
     "braindecode_wrapper_config",
     "acm_config",
+    "hvEEGNet_V2_config",
     "MODEL_CONFIG_REGISTRY",
     "get_model_config",
     # Pooling configs

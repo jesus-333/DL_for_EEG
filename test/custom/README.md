@@ -40,3 +40,7 @@ hatchling build && pip install -e .
     - Build the Attention-Channel Map encoder/decoder pair (`jade.model.acm.get_acm_layers`) from a single `acm_config`
     - Check the template sphere fit, the spherical harmonics, and reproduce the encoder-map row of Figure 2 of the channel map notes
     - Check masking/padding, per-trial montages, multi-head output, learned score, both decoders (separate and tied/pseudo-inverse), gradient flow and the config round-trip
+- [`./hvEEGNet_V2.py`](hvEEGNet_V2.py) :
+    - Build `hvEEGNet_V2` (hvEEGNet wrapped in the Attention-Channel Map) and check the composite config (geometry of the inner hvEEGNet derived from the `[acm]` section, TOML round-trip, experimental task)
+    - Forward on a batch that mixes two montages (padding + mask) with channel dropout, for several heads, the learned score, learned virtual positions and both decoders, with a training step and the gradient flow through the channel map
+    - Check `reconstruct`, `encode` and `generate` (virtual space, two montages; with the tied decoder the montage is ignored with a warning)
