@@ -6,7 +6,7 @@
 
 `jade.model` holds the PyTorch neural-network models of the `jade` package (Just Another Deep-learning EEG package) **plus** a self-contained research sub-package for anti-aliased 1D pooling. Two concerns live side by side:
 
-1. **EEG models** — `EEGNet`, `EEGConformer` (convolutional transformer), `ShallowFBCSPNet` and `Deep4Net` (the two Schirrmeister 2017 ConvNets) and `TIDNet`, each with a classifier wrapper, plus `vEEGNet`, the **generative** one (a variational autoencoder), and small creation helpers. This is the production part used by `jade.training`.
+1. **EEG models** — `EEGNet`, `EEGConformer` (convolutional transformer), `ShallowFBCSPNet` and `Deep4Net` (the two Schirrmeister 2017 ConvNets) and `TIDNet`, each with a classifier wrapper, plus the **generative** ones `vEEGNet` (a variational autoencoder) and `hvEEGNet` (its hierarchical version), the **experimental** `hvEEGNet_V2` (hvEEGNet wrapped in the Attention-Channel Map, for montage-agnostic training), the Attention-Channel Map layers themselves (`acm`, a component, not a registered model), and small creation helpers. This is the production part used by `jade.training`.
 2. **`pooling_1d`** — a DSP-grounded family of 1D decimation ("pooling") layers (`avg` / `blur` / `sinc` / `dwt` / `max`) built for an anti-aliasing ablation study. EEGNet consumes them channel-wise through its `[pooling]` config section (via `get_multichannel_pooling`); they also stand alone as research infrastructure.
 
 ## Top-level factory: `get_model` / `MODEL_REGISTRY`
@@ -26,6 +26,8 @@ The single entry point for building a model is `get_model(config) -> nn.Module` 
 | `tidnet` | `TIDNet` |
 | `tidnet_classifier`, `tidnetclassifier` | `TIDNet_Classifier` |
 | `veegnet`, `vae_eegnet` | `vEEGNet` (no classifier variant — see below) |
+| `hveegnet`, `hierarchical_veegnet` | `hvEEGNet` |
+| `hveegnet_v2`, `hveegnet_acm` | `hvEEGNet_V2` (experimental — see below) |
 | `braindecode_wrapper`, `braindecode`, `braindecode_pooling` | `braindecode_pooling_wrapper` |
 
 Raises `ValueError` if `name` is unknown. This mirrors the `get_pooling_layer` / `POOLING_REGISTRY` pattern one level down in `pooling_1d`, and the `get_optimizer` etc. registries elsewhere in `jade`. (The old `get_model({"model_name": ...})` dict interface is gone — the discriminator is `name`, matching the config families.)
@@ -98,6 +100,13 @@ Two extra methods complete the generative side: `reconstruct(x)` and `generate(n
 
 **Key fact (pooling):** the encoder reuses EEGNet's `[pooling]` section unchanged, but **the decoder never reads the pooling factors**. Each decoder upsampler is sized from the shape its counterpart in the encoder *received*, measured at build time by a hooked dummy forward. This is what makes the reconstruction have exactly the shape of the input for any `T`: with the paper's own setup (`T = 1000`, factors 4 and 8) the encoder gives `1000 → 250 → 31`, so upsampling by the factors returns **992** samples — the bug the original implementation shipped with. Measuring the shape also makes every `pooling_1d` operator, and a disabled stage, work through one code path. Note that upsampling is *not* the inverse of pooling: each anti-aliasing arm changes how much information reaches the latent space, so reconstruction errors across arms compare different bottlenecks.
 
+## Attention-Channel Map and hvEEGNet V2 (experimental)
+
+Goal: train **one** model on several EEG datasets recorded with **different montages** (different channel counts and positions). Theory in `other/notes/channel_map/channel_map.tex`, implementation choices in `channel_map_implementation.tex` (both with compiled PDFs).
+
+- [`acm`](acm.md) — the **Attention-Channel Map**: `acm_encoder` maps a trial `(B, C, T)` onto Q virtual electrodes with H heads, `Y = A X` with `A` a masked row softmax of `κ <u_q, p_c>` (a Gaussian kernel on the unit sphere) plus a null logit (coverage) and an optional learned spherical-harmonics score; `acm_decoder` maps back (its own kernel, or the pseudo-inverse of the encoder map). Electrode positions come from an MNE template (looked up by channel name, projected on the unit sphere) and are **passed at every call** with a channel mask, so a batch can mix montages. It is a **component**: not in `MODEL_REGISTRY`, built with `get_acm_layers(acm_config)`.
+- [`hvEEGNet_V2`](hvEEGNet_V2.md) — `x → acm_encoder → hvEEGNet → acm_decoder → x_r`, the inner hvEEGNet unchanged (its `C = Q`, `depth_first_layer = H`, derived by the composite config). Its `forward(x, channel_positions, channel_mask, …)` needs the montage, so its config has **`task = "experimental"`**: `cross_check_config` rejects it, and it is trained by the ad-hoc scripts in `training/hvEEGNet_V2/` (multi-montage dataset, masked ELBO, training cycle), not by `jade.training`.
+
 ## `aEEGNet` — attention variant (work in progress)
 
 [`aEEGNet`](aEEGNet.md) is despite its filename **not** about anti-aliasing: its own docstring describes an **attention-augmented** EEGNet. It is currently a **stub** (`aEEGNet.forward` returns its input unchanged). The real work-in-progress there is `channels_attention_head`, a multichannel-EEG attention head using query/key/value linear maps from [`support_functions.create_head`](support_functions.md). It has a live bug (subclasses `torch.nn.module`, lowercase) and is not usable yet — see its page.
@@ -131,6 +140,9 @@ model/
 ├── Deep4Net.py                        Deep4Net + Deep4Net_Classifier (Schirrmeister 2017 Deep ConvNet, 4 pooling stages)
 ├── TIDNet.py                          TIDNet + TIDNet_Classifier (Kostas 2020 Thinker Invariance DenseNet)
 ├── vEEGNet.py                         vEEGNet (variational autoencoder: EEGNet encoder + mirrored decoder) + its building blocks
+├── hvEEGNet.py                        hvEEGNet (hierarchical VAE, three latent spaces) + its building blocks
+├── acm.py                             Attention-Channel Map: acm_encoder / acm_decoder / get_acm_layers / get_channel_positions (component, not registered)
+├── hvEEGNet_V2.py                     hvEEGNet_V2 (experimental: ACM encoder + hvEEGNet + ACM decoder)
 ├── braindecode_pooling_extension.py   braindecode_pooling_wrapper (swap braindecode pooling for pooling_1d)
 ├── aEEGNet.py                         attention variant (WIP stub) + channels_attention_head
 ├── support_functions.py               get_activation, get_nonlinearity (+ square / safe_log), get_dropout, get_multichannel_pooling, count_trainable_parameters, create_head, compute_attention_values
@@ -140,7 +152,7 @@ model/
 
 ## Dependencies
 
-- **External:** `torch` (all models/layers), `numpy` (pooling kernel math), and — lazily — `scipy` / `pywt` (inside `sinc_pool_1d` / optional `dwt_pool_1d` wavelets) and `braindecode` (the optional `braindecode` extra, imported only inside `braindecode_pooling_wrapper`).
+- **External:** `torch` (all models/layers), `numpy` (pooling kernel math), and — lazily — `scipy` / `pywt` (inside `sinc_pool_1d` / optional `dwt_pool_1d` wavelets) and `braindecode` (the optional `braindecode` extra, imported only inside `braindecode_pooling_wrapper`), and `mne` (the optional `dataset` extra, `>= 1.13` for the default `colin27_1005` template, imported only when `acm` looks electrode positions up).
 - **Internal:** every model (`EEGNet`, `EEGConformer`, `ShallowFBCSPNet`, `Deep4Net`, `TIDNet`, `aEEGNet`) imports `jade.model.support_functions` (and its `jade.config.model` config); `EEGConformer`, `ShallowFBCSPNet`, `Deep4Net` and `TIDNet` also reuse `support_functions.get_multichannel_pooling` (hence `jade.model.pooling_1d`) for their 1D-pooling stages, and `ShallowFBCSPNet` / `Deep4Net` reuse `support_functions.get_nonlinearity` for the `square` / `safe_log` nonlinearities; `braindecode_pooling_extension` imports `jade.model.pooling_1d` (`get_pooling_layer`) and `jade.config.model`. `pooling_1d` is otherwise standalone (imports only its own submodules).
 
 ## How `model` connects to the rest of `jade`

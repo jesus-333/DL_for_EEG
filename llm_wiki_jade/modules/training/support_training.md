@@ -81,6 +81,8 @@ Checks enforced (extend here for future constraints):
 2. **Class weights ↔ number of classes.** If `loss.class_weight` is set, its length must equal `model_config.n_classes`.
 3. **Training objective.** A model with `task == "generative"` (see [`model_config`](../config/model/generic.md)) returns a reconstruction and the parameters of a latent distribution, which a loss in `CLASSIFICATION_LOSSES` cannot consume; conversely a loss in `GENERATIVE_LOSSES` needs those parameters, which a classifier never produces. Both directions raise, with a message naming the two sides.
 
+4. **Experimental models.** A model with `task == "experimental"` (e.g. [`hvEEGNet_V2`](../model/hvEEGNet_V2.md)) needs an ad-hoc training procedure, so it is always rejected, whatever the loss.
+
 Raises `ValueError` on any violation; returns `None` otherwise. It also **warns** (it does not raise) when `loss.kl_warmup_epochs > training_config.epochs`: a truncated run is legitimate, but the KL term then never reaches its full weight.
 
 ### Why a `task` marker and not a name list

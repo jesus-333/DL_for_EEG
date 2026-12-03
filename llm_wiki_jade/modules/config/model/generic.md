@@ -18,7 +18,13 @@ Defines `model_config`, the base class every model configuration inherits from. 
 task : ClassVar[str] = "classification"
 ```
 
-The family of training objective the model is meant for: `"classification"` by default, overridden with `"generative"` by [`vEEGNet_config`](vEEGNet_cfg.md). [`cross_check_config`](../../training/support_training.md) reads it to reject a model paired with a loss that cannot consume its output.
+The family of training objective the model is meant for, one of the module constant `MODEL_TASKS = ("classification", "generative", "experimental")`:
+
+- `"classification"` (default) — trained by `jade.training.classifier`;
+- `"generative"` — [`vEEGNet_config`](vEEGNet_cfg.md), [`hvEEGNet_config`](hvEEGNet_cfg.md); trained by `jade.training.vae`;
+- `"experimental"` — a model that fits neither family and needs an **ad-hoc training procedure** not (yet) in `jade.training`, e.g. [`hvEEGNet_V2_config`](hvEEGNet_V2_cfg.md) (its forward needs electrode positions). It builds and (de)serializes like any other model, but the training functions of the package refuse it. Use it to label future models with a complicated structure that still need their own training script.
+
+[`cross_check_config`](../../training/support_training.md) reads it to reject a model paired with a loss that cannot consume its output (and every experimental model).
 
 **It is annotated `ClassVar`, so `dataclasses` ignores it entirely**: it is not a field, so it does not appear in `fields()`, `asdict()`, `to_dict()`, `from_dict()` or `_pretty_str`, and no TOML changes because of it. That is deliberate — the training objective is a property of the model *class*, not a parameter the user tunes, and it must not be settable per instance from a config file.
 

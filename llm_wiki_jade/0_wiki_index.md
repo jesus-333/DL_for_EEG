@@ -90,6 +90,8 @@ Dataclass-based configuration objects (data + validation only; imports no torch/
 | [TIDNet_cfg.md](modules/config/model/TIDNet_cfg.md) | `config/model/TIDNet_cfg.py` |
 | [vEEGNet_cfg.md](modules/config/model/vEEGNet_cfg.md) | `config/model/vEEGNet_cfg.py` |
 | [hvEEGNet_cfg.md](modules/config/model/hvEEGNet_cfg.md) | `config/model/hvEEGNet_cfg.py` |
+| [acm_cfg.md](modules/config/model/acm_cfg.md) | `config/model/acm_cfg.py` |
+| [hvEEGNet_V2_cfg.md](modules/config/model/hvEEGNet_V2_cfg.md) | `config/model/hvEEGNet_V2_cfg.py` |
 | [braindecode_pooling_extension_cfg.md](modules/config/model/braindecode_pooling_extension_cfg.md) | `config/model/braindecode_pooling_extension_cfg.py` |
 | [pooling_1d_cfg.md](modules/config/model/pooling_1d_cfg.md) | `config/model/pooling_1d_cfg.py` |
 
@@ -138,6 +140,8 @@ torch EEG models (EEGNet family, EEG Conformer) + the `pooling_1d` anti-aliasing
 | [TIDNet.md](modules/model/TIDNet.md) | `model/TIDNet.py` |
 | [vEEGNet.md](modules/model/vEEGNet.md) | `model/vEEGNet.py` |
 | [hvEEGNet.md](modules/model/hvEEGNet.md) | `model/hvEEGNet.py` |
+| [acm.md](modules/model/acm.md) | `model/acm.py` (Attention-Channel Map layers) |
+| [hvEEGNet_V2.md](modules/model/hvEEGNet_V2.md) | `model/hvEEGNet_V2.py` (experimental) |
 | [braindecode_pooling_extension.md](modules/model/braindecode_pooling_extension.md) | `model/braindecode_pooling_extension.py` |
 | [aEEGNet.md](modules/model/aEEGNet.md) | `model/aEEGNet.py` |
 | [support_functions.md](modules/model/support_functions.md) | `model/support_functions.py` |

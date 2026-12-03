@@ -6,9 +6,11 @@ Package init for `jade.model`. Hosts the top-level model factory: a name→class
 
 ## Public API (`__all__`)
 
-`EEGNet`, `EEGNet_Classifier`, `EEGConformer`, `EEGConformer_Classifier`, `ShallowFBCSPNet`, `ShallowFBCSPNet_Classifier`, `Deep4Net`, `Deep4Net_Classifier`, `TIDNet`, `TIDNet_Classifier`, `vEEGNet`, `hvEEGNet`, `braindecode_pooling_wrapper`, `MODEL_REGISTRY`, `get_model`.
+`EEGNet`, `EEGNet_Classifier`, `EEGConformer`, `EEGConformer_Classifier`, `ShallowFBCSPNet`, `ShallowFBCSPNet_Classifier`, `Deep4Net`, `Deep4Net_Classifier`, `TIDNet`, `TIDNet_Classifier`, `vEEGNet`, `hvEEGNet`, `hvEEGNet_V2`, `braindecode_pooling_wrapper`, `acm_encoder`, `acm_decoder`, `get_acm_layers`, `MODEL_REGISTRY`, `get_model`.
 
 The 1D pooling layers are **intentionally not** re-exported here: they are building blocks (with their own factory in `jade.model.pooling_1d`), not full models.
+
+The [Attention-Channel Map](acm.md) layers `acm_encoder`, `acm_decoder` and their factory `get_acm_layers` **are** re-exported (in `__all__`), but they are **not** in `MODEL_REGISTRY`: they are components of a larger architecture (e.g. `hvEEGNet_V2`), built with `get_acm_layers`, not with `get_model`.
 
 ## `MODEL_REGISTRY`
 
@@ -35,6 +37,8 @@ A dict mapping lowercase string aliases → model class. Every registered class 
 | `vae_eegnet` | [`vEEGNet`](vEEGNet.md) |
 | `hveegnet` | [`hvEEGNet`](hvEEGNet.md) |
 | `hierarchical_veegnet` | [`hvEEGNet`](hvEEGNet.md) |
+| `hveegnet_v2` | [`hvEEGNet_V2`](hvEEGNet_V2.md) (experimental) |
+| `hveegnet_acm` | [`hvEEGNet_V2`](hvEEGNet_V2.md) (experimental) |
 | `braindecode_wrapper` | `braindecode_pooling_wrapper` |
 | `braindecode` | `braindecode_pooling_wrapper` |
 | `braindecode_pooling` | `braindecode_pooling_wrapper` |

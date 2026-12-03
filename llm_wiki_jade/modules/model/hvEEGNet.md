@@ -71,3 +71,5 @@ Attributes: `latent_shapes` (deepest first), `encoder_outputs_shapes` (encoder o
 > The latent spaces are large (with the defaults `z_2` alone is 176 000 elements/trial) and the KL is summed over them, so at initialization the KL term dominates the loss by orders of magnitude (the same happened in the original). Use `beta` / the KL warm-up accordingly.
 
 Checked by `test/custom/hvEEGNet.py`.
+
+> hvEEGNet is reused **unchanged** inside the experimental [`hvEEGNet_V2`](hvEEGNet_V2.md), which wraps it in the Attention-Channel Map (its input is then the virtual signal: `C = Q` virtual electrodes, `depth_first_layer = H` heads).
