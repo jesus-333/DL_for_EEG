@@ -35,7 +35,9 @@ split_train_test = 0.5
 # across runs. Kept a concrete int (not null, default 42) for reproducible splits out of the box.
 seed = 42
 
-# Where to store / read the downloaded data. Leave commented to use the moabb default (~/mne_data/).
+# Where to store / read the downloaded data. Leave commented to use the folder currently in the MNE config
+# (the last dataset_folder set by any run, ~/mne_data/ if none). Setting it is persistent (written in
+# ~/.mne/mne-python.json). Write the path explicitly: environment variables (e.g. $SCRATCH) are not expanded.
 # dataset_folder = "/data/eeg"
 
 # ---------------------------------------------------------------------

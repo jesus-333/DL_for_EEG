@@ -54,7 +54,8 @@ def download_dataset_moabb() -> None :
         "--dataset_folder",
         type    = str,
         default = None,
-        help    = "Where to store the downloaded dataset. If not specified, the dataset is downloaded in the default moabb folder (~/mne_data/). "
+        help    = "Where to store the downloaded dataset. If not specified, the dataset is downloaded in the folder currently in the MNE config (the last folder set by any previous run, ~/mne_data/ if none was ever set). "
+                  "Setting it is persistent: it is written in the MNE config (~/.mne/mne-python.json) and used by every later run. "
                   "Note that moabb does not have an internal download registry, so if you change folder between different executions, only the last location will be used to check previously downloaded datasets. (str, default: None)",
     )
 

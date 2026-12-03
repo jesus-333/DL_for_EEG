@@ -33,7 +33,7 @@ def download_dataset_moabb(args) -> None :
 
         - ``dataset_name`` : str. Name of the dataset to download. It must be one of the datasets available through moabb.
         - ``subject`` : int or None. The subject to download. If ``None`` all the subjects are downloaded.
-        - ``dataset_folder`` : str or None. Where to store the downloaded dataset. If ``None`` the default moabb folder (``~/mne_data/``) is used.
+        - ``dataset_folder`` : str or None. Where to store the downloaded dataset. If ``None`` the folder currently in the MNE config is used (the last folder set by any run, ``~/mne_data/`` if none was ever set). Note that setting it is persistent: later runs use it too.
     """
 
     # %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

@@ -50,6 +50,8 @@ Train / test split
 from __future__ import annotations
 
 # Full module imports
+import logging
+import os
 import warnings
 
 # Specific imports
@@ -62,6 +64,11 @@ import numpy as np
 from jade.config.dataset import dataset_config
 from jade.config.filter import filter_config
 from jade.dataset.dataset_time import EEG_Dataset
+
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+# Module logger
+
+logger = logging.getLogger(__name__)
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 # Public API
@@ -94,21 +101,37 @@ def _import_moabb_mne() :
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 # Download directory
 
+def _same_path(path_1, path_2) -> bool :
+    """
+    Return True if the two paths point to the same location (``~`` expanded, normalized, symlinks resolved).
+    """
+
+    if path_1 is None or path_2 is None : return False
+    return os.path.realpath(os.path.expanduser(str(path_1))) == os.path.realpath(os.path.expanduser(str(path_2)))
+
+
 def _set_download_dir(dataset_folder : str) -> None :
     """
     Point moabb at a custom directory where the datasets are downloaded and looked up.
 
-    moabb has no download registry of its own: it stores (and searches for) everything under the MNE data directory (``~/mne_data`` by default).
-    :func:`moabb.utils.set_download_dir` overrides that path, creating the folder if it does not exist yet, by writing the ``MNE_DATA`` entry of the MNE config.
-    Because this is a single global setting, only the *last* directory set is consulted: a dataset downloaded into one folder is not seen by a later run pointing at a different one.
+    moabb has no download registry of its own: it stores (and searches for) everything under the MNE data directory.
+    :func:`moabb.utils.set_download_dir` overrides that path, creating the folder if it does not exist yet, by writing the ``MNE_DATA`` entry of the MNE config (``~/.mne/mne-python.json``).
+    Note that this is a single, **persistent** and global setting: every later run (of any project) uses the last folder set, also when it does not set ``dataset_folder`` itself.
+
+    When a dataset is loaded, moabb looks first for a per-dataset key ``MNE_DATASETS_<SIGN>_PATH`` (e.g. ``MNE_DATASETS_BNCI_PATH``) and uses ``MNE_DATA`` only if that key does not exist.
+    moabb versions before 1.7 wrote those keys automatically (copying ``MNE_DATA``) the first time a dataset was accessed, and never removed them, so a later change of ``MNE_DATA`` was silently ignored for those datasets (the data kept going to the old folder).
+    moabb 1.7 removes them, but only when they equal the *previous* ``MNE_DATA``, which is not enough if ``MNE_DATA`` was already moved before (e.g. by an older version).
+    To make ``dataset_folder`` behave the same with every moabb version, every per-dataset key stored in the MNE config that points elsewhere is removed here, with a warning listing them: an explicit ``dataset_folder`` means "everything goes here".
+    A per-dataset environment variable cannot be removed from here; if one points elsewhere a warning is emitted.
 
     Parameters
     ----------
     dataset_folder : str
-        Filesystem path where the datasets should be stored. It is created if it does not exist.
+        Filesystem path where the datasets should be stored. ``~`` is expanded, environment variables are not (write the path explicitly). It is created if it does not exist.
     """
 
     try :
+        import mne
         from moabb.utils import set_download_dir
     except ImportError as exc :  # pragma: no cover - exercised only without the extra
         raise ImportError(
@@ -116,8 +139,34 @@ def _set_download_dir(dataset_folder : str) -> None :
             "Install them with:  pip install jade[dataset]  (or 'pip install moabb mne')."
         ) from exc
 
+    # %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+    # Shared download directory
+
     # moabb writes the path into the MNE config (MNE_DATA) and creates the folder if needed.
+    dataset_folder = os.path.expanduser(dataset_folder)
     set_download_dir(dataset_folder)
+
+    # %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+    # Per-dataset keys that would override it
+
+    # Keys stored in the config file (use_env = False: the environment is checked separately below).
+    stored_config = mne.get_config(use_env = False) or {}
+    removed_keys  = {}
+    for key, value in stored_config.items() :
+        if key.startswith("MNE_DATASETS_") and key.endswith("_PATH") and not _same_path(value, dataset_folder) :
+            # MNE warns on every write to a key it does not know (all the moabb keys), so the warning is silenced.
+            with warnings.catch_warnings() :
+                warnings.filterwarnings("ignore", message = r'Setting non-standard config type: "MNE_DATASETS_.*_PATH"', category = RuntimeWarning)
+                mne.set_config(key, None)
+            removed_keys[key] = value
+
+    if len(removed_keys) > 0 :
+        logger.warning("dataset_folder = %s: removed the per-dataset download paths of the MNE config that pointed elsewhere (they override MNE_DATA): %s", dataset_folder, removed_keys)
+
+    # Environment variables override the config file, and cannot be changed from here.
+    for key, value in os.environ.items() :
+        if key.startswith("MNE_DATASETS_") and key.endswith("_PATH") and not _same_path(value, dataset_folder) :
+            logger.warning("the environment variable %s = %s overrides dataset_folder = %s for that dataset: unset it to use dataset_folder", key, value, dataset_folder)
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 # Dataset name resolution
@@ -217,9 +266,9 @@ def download_dataset(
         Which subject(s) to download.
         A single int or a list of ints selects those subjects; ``None`` (the default) downloads *every* subject of the dataset.
     dataset_folder : str or None, optional
-        Directory where the dataset is stored (and looked up). When ``None`` (the default) moabb's own default location (``~/mne_data``) is used.
+        Directory where the dataset is stored (and looked up). When ``None`` (the default) the folder currently in the MNE config is used, i.e. the last ``dataset_folder`` set by any previous run (``~/mne_data`` if none was ever set).
         Otherwise the folder is created if needed and used as the download directory through :func:`_set_download_dir`.
-        Note that this is a single global setting for moabb, so only the *last* folder set is consulted when checking for already-downloaded data.
+        Note that this is a single, persistent and global setting (see :func:`_set_download_dir`), so only the *last* folder set is consulted when checking for already-downloaded data.
 
     Returns
     -------
@@ -615,7 +664,7 @@ def get_dataset(config : Union[dataset_config, dict]) -> tuple :
     config : dataset_config or dict
         The dataset configuration (see :class:`~jade.config.dataset.dataset_config`): the dataset name, the subject(s), the optional filtering (nested ``filter_config``; ``None`` means no filtering), the resampling, the normalization, the train/test split options (``use_original_split`` / ``split_train_test`` / ``seed``) and the download folder.
         A plain dict is accepted for convenience and promoted via ``dataset_config.from_dict``.
-        If the requested data is not on disk it is downloaded automatically through :func:`~jade.dataset.moabb_dataset.download_dataset` (into ``config.dataset_folder`` when set, otherwise moabb's default location).
+        If the requested data is not on disk it is downloaded automatically through :func:`~jade.dataset.moabb_dataset.download_dataset` (into ``config.dataset_folder`` when set, otherwise into the folder currently in the MNE config, i.e. the last ``dataset_folder`` set by any run, ``~/mne_data`` if none was ever set).
 
     Returns
     -------

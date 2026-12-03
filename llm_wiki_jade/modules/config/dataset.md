@@ -25,7 +25,7 @@ Defines `dataset_config`, which gathers everything needed to download and prepro
 | `use_original_split` | `bool` | `True` | Prefer the moabb *session-name* train/test split (e.g. `'0train'`/`'1test'`). Falls back to the random split when the names carry no division; `False` always uses the random split. Consumed by [`get_dataset`](../dataset/moabb_dataset.md). |
 | `split_train_test` | `float` | `0.5` | Fraction of samples used for **training** in the random split (rest → test). Must be in `[0, 1]`. Used when `use_original_split=False`, or `True` but no session-name split exists. Coerced to `float`. |
 | `seed` | `int` | `42` | Non-negative seed for the random split (via [`create_train_test_split_indices`](../dataset/moabb_dataset.md)). `get_dataset` builds both splits from one partition, so they are complementary regardless of the seed; the seed only makes that partition reproducible across runs. Kept a concrete int (**not** `None`, default `42`) for reproducible splits out of the box. |
-| `dataset_folder` | `str \| None` | `None` | Download/look-up folder, forwarded to [`download_dataset`](../dataset/moabb_dataset.md); `None` = moabb default (`~/mne_data`). Single global moabb setting — only the last folder set is consulted. |
+| `dataset_folder` | `str \| None` | `None` | Download/look-up folder, forwarded to [`download_dataset`](../dataset/moabb_dataset.md); `None` = the folder currently in the MNE config (the last `dataset_folder` set by any run; `~/mne_data` if none ever was). Single, persistent, global setting — only the last folder set is consulted; environment variables are not expanded (see the gotchas in `moabb_dataset.md`). |
 
 ## `__post_init__` — validation
 

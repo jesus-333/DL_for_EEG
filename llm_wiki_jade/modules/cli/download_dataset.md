@@ -19,7 +19,7 @@ Thin wrapper that pre-downloads a moabb dataset so the download does not block a
 |-------|------|---------|
 | `args.dataset_name` | str | moabb dataset name (case-insensitive). |
 | `args.subject` | int or None | single subject; `None` → all subjects. |
-| `args.dataset_folder` | str or None | where to store the data; `None` → moabb default `~/mne_data/`. |
+| `args.dataset_folder` | str or None | where to store the data; `None` → the folder currently in the MNE config (the last `dataset_folder` set by any run; `~/mne_data` if none ever was). Setting it is persistent. |
 
 **Body:** a single call —
 ```python
