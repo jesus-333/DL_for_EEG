@@ -218,3 +218,13 @@ wandb
 /analysis/metrics_paper
 /other/aliasing_experiment/config
 /other/aliasing_experiment/results/
+
+# LaTeX compilation byproducts (the .log files are already ignored above)
+/other/notes/**/*.aux
+/other/notes/**/*.fdb_latexmk
+/other/notes/**/*.fls
+/other/notes/**/*.out
+/other/notes/**/*.toc
+/other/notes/**/*.synctex.gz
+/other/notes/**/*.bbl
+/other/notes/**/*.blg

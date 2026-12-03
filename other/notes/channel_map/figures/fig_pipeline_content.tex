@@ -1,0 +1,58 @@
+% Matrix pipeline of the signal-dependent channel map.
+\begin{tikzpicture}[>=Stealth, font=\footnotesize]
+  % ---- row 1: signal embedding ----
+  \mat{X1}{(0,0)}{10}{6}{black}{2}
+  \mat{H}{(3.6,0)}{4}{6}{sigcol}{2}
+  \mat{HT}{(5.9,0)}{4}{6}{sigcol}{2}
+  \mat{KC}{(8.2,0)}{3}{6}{sigcol}{2}
+  \draw[->, sigcol] (X1.east) -- node[above, text=black]{$g_\psi$} (H.west);
+  \draw[->, sigcol] (H.east) -- node[above, text=black]{$-\,\mathbf 1\bar h^{\top}$} (HT.west);
+  \draw[->, sigcol] (HT.east) -- node[above, text=black]{$\cdot\,W_H^{\top}$} (KC.west);
+  \mlab{X1}{$X$}{$C\times T$, trial}
+  \mlab{H}{$H$}{$C\times d_g$, rows $h_c^{\top}$}
+  \mlab{HT}{$\tilde H$}{centred}
+  \mlab{KC}{$\mathbf K_{\mathrm{content}}$}{$C\times d$}
+  \node[anchor=north west, align=left, font=\scriptsize, text=black!70] at (9.75,0) {$g_\psi$: one network\\applied to every\\row $X_{c,:}$ (order\\of channels\\irrelevant)};
+  % ---- row 2: positional keys and queries ----
+  \mat{PP}{(0,-2.9)}{4}{6}{realcol}{0}
+  \mat{KP}{(2.2,-2.9)}{3}{6}{realcol}{2}
+  \mat{PU}{(4.6,-2.9)}{4}{5}{virtcol}{0}
+  \mat{QV}{(6.8,-2.9)}{3}{5}{virtcol}{2}
+  \draw[->, realcol] (PP.east) -- node[above, text=black]{$\cdot\,W_K^{\top}$} (KP.west);
+  \draw[->, virtcol] (PU.east) -- node[above, text=black]{$\cdot\,W_Q^{\top}$} (QV.west);
+  \mlab{PP}{$\Phi(P)$}{$C\times d_\varphi$}
+  \mlab{KP}{$\mathbf K_{\mathrm{pos}}$}{$C\times d$}
+  \mlab{PU}{$\Phi(U)$}{$Q\times d_\varphi$}
+  \mlab{QV}{$\mathbf Q_{\mathrm v}$}{queries, $Q\times d$}
+  % ---- row 3: logits ----
+  \mat{SG}{(0,-5.9)}{6}{5}{virtcol}{1}
+  \node at (1.93,-6.55) {$+$};
+  \mat{SL}{(2.3,-5.9)}{6}{5}{realcol}{2}
+  \node at (4.23,-6.55) {$+$};
+  \mat{SC}{(4.6,-5.9)}{6}{5}{sigcol}{2}
+  \node at (6.53,-6.55) {$=$};
+  \mat{SX}{(6.9,-5.9)}{6}{5}{virtcol}{3}
+  \mat{AX}{(10.4,-5.9)}{6}{5}{attcol}{3}
+  \draw[->] (SX.east) -- node[above, font=\scriptsize]{$+\,b$, mask} node[below, font=\scriptsize]{row softmax} (AX.west);
+  \mlab{SG}{$S^{\mathrm{geo}}$}{$\operatorname{diag}(\kappa)\,UP^{\top}$}
+  \mlab{SL}{$S^{\mathrm{lrn}}$}{$\mathbf Q_{\mathrm v}\mathbf K_{\mathrm{pos}}^{\top}/\sqrt d$}
+  \mlab{SC}{$S^{\mathrm{content}}(X)$}{$\mathbf Q_{\mathrm v}\mathbf K_{\mathrm{content}}^{\top}/\sqrt d$}
+  \mlab{SX}{$S(X)$}{$Q\times C$}
+  \mlab{AX}{$A(X)$}{depends on the trial}
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}] ($(SG.south west)+(0,-0.95)$) -- ($(SL.south east)+(0,-0.95)$) node[midway, below=4pt, font=\scriptsize]{$S^{\mathrm{pos}}$ (position only)};
+  % connections
+  \draw[->, realcol] ($(KP.south)+(0,-0.8)$) -- (KP.south |- SL.north);
+  \draw[->, virtcol, rounded corners] ($(QV.south)+(0,-0.95)$) |- ($(SL.north)+(0.45,0.5)$) -- ($(SL.north)+(0.45,0)$);
+  \draw[->, virtcol, rounded corners] ($(SC.north)+(-0.3,0.5)$) -- ($(SC.north)+(-0.3,0)$);
+  \draw[->, sigcol, rounded corners] (KC.east) -- ++(0.3,0) |- ($(SC.north)+(0.3,0.3)$) -- ($(SC.north)+(0.3,0)$);
+  % ---- row 4: mixing ----
+  \mat{AX2}{(1.2,-9.6)}{6}{5}{attcol}{3}
+  \node at (3.05,-10.25) {$\cdot$};
+  \mat{X2}{(3.35,-9.47)}{10}{6}{black}{2}
+  \node at (6.2,-10.25) {$=$};
+  \mat{Y}{(6.5,-9.6)}{10}{5}{virtcol}{2}
+  \draw[->, rounded corners] (AX.east) -- ++(0.85,0) |- ($(AX2.north)+(0,0.35)$) -- (AX2.north);
+  \mlab{AX2}{$A(X)$}{$Q\times C$}
+  \mlab{X2}{$X$}{same trial}
+  \mlab{Y}{$Y=A(X)\,X$}{$Q\times T$}
+\end{tikzpicture}

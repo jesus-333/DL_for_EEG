@@ -1,0 +1,584 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{bm}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning,fit,decorations.pathreplacing}
+\usepackage{hyperref}
+\input{figures/macros}
+
+\newtheorem{proposition}{Proposition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Sph}{\mathbb{S}^2}
+\newcommand{\inner}[2]{\langle #1, #2 \rangle}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\softmax}{softmax}
+
+\title{Channel Map: a position-based virtual headset\\ for montage-agnostic EEG models}
+\author{}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Goal and pipeline}\label{sec:pipeline}
+
+We want a single model (hvEEGNet) to process EEG recorded with different
+headsets. Consider one trial $X\in\R^{C\times T}$: $C$ channels (it depends
+on the headset) and $T$ time samples (assumed equal for all datasets). The
+trial is mapped onto a fixed set of $Q$ \emph{virtual electrodes}. The
+unchanged model processes the virtual signal, and its output is mapped back
+onto the real montage, where the loss is computed:
+\begin{equation}
+  \underbrace{X}_{C\times T}
+  \;\xrightarrow{\;A\;}\;
+  \underbrace{Y}_{Q\times T}
+  \;\xrightarrow{\;f_\theta\;}\;
+  \underbrace{\hat Y}_{Q\times T}
+  \;\xrightarrow{\;B\;}\;
+  \underbrace{\hat X}_{C\times T}.
+\end{equation}
+Here $f_\theta$ is hvEEGNet with parameters $\theta$ (a VAE: encoder, latent
+space, decoder). $A\in\R^{Q\times C}$ (encoder map) and $B\in\R^{C\times Q}$
+(decoder map) are matrices acting on the channel dimension. The same matrix
+is applied at every time sample $t$, so the temporal resolution and the
+physical units ($\mu$V) are preserved. In the base version (Sections
+\ref{sec:positions}--\ref{sec:rank}), $A$ and $B$ depend only on electrode
+\emph{positions}. Section~\ref{sec:content} lets $A$ also depend on the
+signal.
+
+The batch dimension is omitted throughout: everything is defined per trial.
+
+\section{Electrode positions on the unit sphere}\label{sec:positions}
+
+Each channel name is looked up in a standard template (e.g.\ MNE
+\texttt{standard\_1005}). Matching is case-insensitive, dataset-specific
+prefixes (e.g.\ \texttt{EEG-}) are removed, and old 10--20 names are
+translated (T3$\to$T7, T4$\to$T8, T5$\to$P7, T6$\to$P8). Channels absent
+from the template (EOG, EMG, references, bipolar derivations) are removed
+before the mapping. This gives positions $r_c\in\R^3$, $c=1,\dots,C$.
+
+The template coordinates are in metres and not centred at the origin. We
+therefore fit, once and to the whole template (all $N$ electrodes $r_n$),
+the sphere of centre $o$ and radius $\rho$ that best approximates the scalp:
+\begin{equation}
+  (o,\rho) = \arg\min_{o\in\R^3,\,\rho>0}\; \sum_{n=1}^{N} \bigl(\|r_n - o\| - \rho\bigr)^2 .
+\end{equation}
+Only the centre $o$ is used afterwards. Every electrode is projected onto
+the unit sphere $\Sph = \{x\in\R^3 : \|x\|=1\}$:
+\begin{equation}
+  p_c = \frac{r_c - o}{\|r_c - o\|} \in \Sph .
+\end{equation}
+The frame is absolute: the same electrode name always has the same $p_c$,
+regardless of the dataset or the number of channels.
+Figure~\ref{fig:projection} shows the construction on the midline.
+
+\begin{figure}[t]
+  \centering
+  \input{figures/fig_projection}
+  \caption{Sagittal (midline) cross-section of the \texttt{standard\_1005}
+  template, anterior to the left. White circles: template positions $r_c$
+  (on the scalp). Dashed: fitted sphere of centre $o$ and radius
+  $\rho=98.5$\,mm. The fitted centre is about $16$\,mm posterior to the
+  origin of the template frame. Green: unit sphere around $o$ (drawn with
+  a smaller radius for readability); green dots are the projections $p_c$
+  along the rays from $o$. Neighbouring midline electrodes end up
+  $19^\circ$--$22^\circ$ apart on $\mathbb S^2$.}
+  \label{fig:projection}
+\end{figure}
+
+The virtual electrodes have positions $u_q\in\Sph$, $q=1,\dots,Q$. They are
+either fixed (e.g.\ a standard 64-channel 10--10 layout) or learnable through
+the unconstrained parametrisation $u_q = v_q/\|v_q\|$, with $v_q\in\R^3$ the
+actual trained parameters.
+
+\paragraph{Channel mask.} To batch trials with different montages, every
+trial is zero-padded to the largest number of channels in the batch and
+carries a mask $M\in\{0,1\}^C$, with $M_c=1$ if channel $c$ exists. When
+the rank conditions of Section~\ref{sec:rank} mention $C$, they refer to the
+number of channels that exist, $\sum_c M_c$.
+
+\section{Encoder map (real $\to$ virtual)}\label{sec:encoder}
+
+\subsection{Geometric kernel}
+
+For each virtual electrode $q$ and real electrode $c$ define the attention
+logit (score)
+\begin{equation}
+  s_{qc} = \kappa_q \, \inner{u_q}{p_c}, \qquad \kappa_q = e^{\eta_q} > 0 .
+\end{equation}
+$\kappa_q$ is a \emph{concentration}, one per virtual electrode. It is
+trained through its logarithm $\eta_q\in\R$, so that it stays positive.
+$\inner{u_q}{p_c}$ is the cosine of the angle between the two electrodes: it
+is $1$ when they coincide and decreases with distance on the scalp.
+
+\begin{proposition}[Dot-product attention is a Gaussian kernel on the sphere]
+For $u,p\in\Sph$ we have $\|u-p\|^2 = \|u\|^2 + \|p\|^2 - 2\inner{u}{p} = 2 - 2\inner{u}{p}$. Hence
+\begin{equation}
+  -\frac{\|u_q-p_c\|^2}{2\sigma_q^2} = \frac{\inner{u_q}{p_c}}{\sigma_q^2} - \frac{1}{\sigma_q^2}.
+\end{equation}
+The last term does not depend on $c$, and a softmax over $c$ does not change
+when the same constant is added to all its inputs. The attention weights
+obtained with $\kappa_q = 1/\sigma_q^2$ therefore coincide with those of a
+normalised Gaussian (von Mises--Fisher) kernel of width $\sigma_q$ centred at
+$u_q$.
+\end{proposition}
+
+In other words, each virtual channel is a \emph{Nadaraya--Watson} kernel
+interpolation of the real channels: a weighted average with weights that
+decay with distance from $u_q$. A large $\kappa_q$ (small $\sigma_q$) gives
+an almost nearest-neighbour interpolation; a small $\kappa_q$ averages over
+a wide region.
+
+\subsection{Null logit (coverage)}
+
+A plain softmax always sums to one. A virtual electrode far from every real
+electrode (e.g.\ a frontal site on a motor-cortex cap) would therefore
+receive a fabricated signal copied from distant channels. We add a learnable
+\emph{null} logit $b_q\in\R$, equivalent to an extra key whose value (signal)
+is zero. Absent channels are excluded through the mask:
+\begin{equation}
+  A_{qc} = \frac{M_c \exp(s_{qc})}{\exp(b_q) + \sum_{c'=1}^{C} M_{c'}\exp(s_{qc'})},
+  \qquad
+  \gamma_q = 1 - \sum_{c} A_{qc} \in (0,1).
+\end{equation}
+The rows of $A$ sum to $1-\gamma_q < 1$. When no real electrode lies near
+$u_q$, every $s_{qc}$ is small compared to $b_q$, so $\gamma_q\to 1$ and
+virtual channel $q$ goes to zero instead of being invented. $\gamma_q$
+therefore measures missing coverage and can optionally be passed to the
+model as an extra input.
+
+Figure~\ref{fig:single} shows one row of $A$ computed on a real montage.
+
+\begin{figure}[t]
+  \centering
+  \input{figures/fig_single_channel}
+
+  \vspace{0.6em}
+  {\footnotesize
+  \begin{tabular}{lrrrr}
+    \toprule
+    $c$ & angle$(u_q,p_c)$ [$^\circ$] & $\langle u_q,p_c\rangle$ & $s_{qc}=\kappa_q\langle u_q,p_c\rangle$ & $A_{qc}$ \\
+    \midrule
+    \tablerows
+    \bottomrule
+  \end{tabular}}
+  \caption{One row of the encoder map. Real montage: the 22 channels of BCI
+  Competition IV 2a. Virtual electrode $u_q$ at FC5, which does not exist
+  in this montage. Parameters $\kappa_q=8$ ($\sigma_q=1/\sqrt{\kappa_q}\approx20^\circ$)
+  and $b_q=2$. Top view, nose up (azimuthal equidistant projection of
+  $\mathbb S^2$). The weight is concentrated on the nearest real electrodes
+  (C5, FC3, C3). Since FC5 is well covered by real electrodes, $\gamma_q$
+  is negligible. ``Effective neighbours'' is
+  $1/\sum_c \bigl(A_{qc}/(1-\gamma_q)\bigr)^2$.}
+  \label{fig:single}
+\end{figure}
+
+\begin{remark}
+With the null logit, the equivalence with the Gaussian kernel holds up to a
+shift of $b_q$: the constant $-1/\sigma_q^2$ is absorbed into $b_q$.
+\end{remark}
+
+\subsection{Output}
+\begin{equation}
+  Y = A X, \qquad Y_{q,t} = \sum_{c} A_{qc}\, X_{c,t}.
+\end{equation}
+
+\paragraph{Matrix form.} Stack the positions as rows,
+$U=[u_1,\dots,u_Q]^\top\in\R^{Q\times3}$ and $P=[p_1,\dots,p_C]^\top\in\R^{C\times3}$,
+and let $\kappa=(\kappa_1,\dots,\kappa_Q)$, $b=(b_1,\dots,b_Q)^\top$. The whole
+encoder map is
+\begin{equation}
+  S = \operatorname{diag}(\kappa)\,U P^\top \in\R^{Q\times C},
+  \qquad
+  [\,A \mid \gamma\,] = \operatorname{softmax}_{\text{rows}}\Bigl(\bigl[\,S + \log(\mathbf 1 M^\top) \bigm| b\,\bigr]\Bigr),
+  \qquad
+  Y = AX,
+\end{equation}
+where $\log 0=-\infty$ implements the mask and the softmax is taken
+independently on each row of the $Q\times(C+1)$ matrix. Figure~\ref{fig:pipeline}
+shows the full flow of the computation.
+
+\begin{figure}[t]
+  \centering
+  \input{figures/fig_pipeline}
+  \caption{Matrix pipeline of the position-only encoder map ($Q=5$, $C=6$,
+  $T=10$ for illustration). Top: the cosines between virtual and real
+  positions, scaled row-wise by $\kappa_q$, give the logits $S$, to which
+  the null logit $b$ is appended as an extra column. Middle: masked row
+  softmax. Bottom: the first $C$ columns form $A$, which mixes the channels
+  of $X$; the last column is the coverage $\gamma$. The highlighted row of
+  $A$ and column of $X$ produce the highlighted entry of $Y$. Nothing in the
+  top two rows depends on the signal: $A$ can be computed once per montage.}
+  \label{fig:pipeline}
+\end{figure}
+The rows of $A$ are non-negative and sum to at most one, so $Y$ remains in
+$\mu$V. Signed spatial filters (e.g.\ Laplacian-like) are not possible with
+non-negative weights, but they are not needed here: they are left to the
+depthwise spatial convolution of hvEEGNet, which follows.
+
+\subsection{Multiple heads}
+
+$H$ heads share the virtual positions $u_q$ (so virtual channel $q$ is
+always at the same place) but have their own concentrations and null logits
+$(\kappa^{(h)}_q, b^{(h)}_q)$, $h=1,\dots,H$. Each head thus looks at the
+scalp at a different spatial scale. This gives matrices $A^{(h)}$ and
+\begin{equation}
+  Y^{(h)} = A^{(h)} X, \qquad
+  \mathbf{Y} = \bigl[Y^{(1)},\dots,Y^{(H)}\bigr] \in \R^{H\times Q\times T},
+\end{equation}
+which is fed to hvEEGNet as an input of depth $H$
+(\texttt{depth\_first\_layer} $=H$). With $H=1$ we recover the single map.
+
+\subsection{Learned score (optional extension)}\label{sec:learned}
+
+Let $\varphi:\Sph\to\R^{d_\varphi}$ be a fixed positional encoding of a
+point on the sphere, e.g.\ the real spherical harmonics up to degree $L$
+($d_\varphi=(L+1)^2$). Add a learned term to the geometric logit:
+\begin{equation}
+  s_{qc} = \kappa_q \inner{u_q}{p_c}
+  + \frac{1}{\sqrt d}\,\inner{W_Q\,\varphi(u_q)}{W_K\,\varphi(p_c)},
+  \qquad W_Q,W_K\in\R^{d\times d_\varphi},
+\end{equation}
+where $d$ is the dimension of the attention space and the factor
+$1/\sqrt d$ is the usual scaling of dot-product attention. With $W_Q$
+initialised to zero (and $W_K$ random, so the gradient of $W_Q$ is not
+zero), training starts exactly from the kernel interpolation and departs
+from it only if this helps. The learned term can represent geometries that
+are not isotropic (e.g.\ preferring neighbours along one direction).
+
+In matrix form, with $\Phi(U)\in\R^{Q\times d_\varphi}$ and
+$\Phi(P)\in\R^{C\times d_\varphi}$ the matrices whose rows are
+$\varphi(u_q)^\top$ and $\varphi(p_c)^\top$,
+\begin{equation}
+  \mathbf Q_{\mathrm v} = \Phi(U)\,W_Q^\top,
+  \qquad
+  \mathbf K_{\mathrm{pos}} = \Phi(P)\,W_K^\top,
+  \qquad
+  S = \underbrace{\operatorname{diag}(\kappa)\,UP^\top}_{S^{\mathrm{geo}}}
+    + \underbrace{\tfrac{1}{\sqrt d}\,\mathbf Q_{\mathrm v}\mathbf K_{\mathrm{pos}}^\top}_{S^{\mathrm{lrn}}} .
+\end{equation}
+$\mathbf Q_{\mathrm v}\in\R^{Q\times d}$ are the queries of the virtual
+electrodes and $\mathbf K_{\mathrm{pos}}\in\R^{C\times d}$ the keys of the
+real ones (the bold matrix $\mathbf Q_{\mathrm v}$ is not the number $Q$).
+Figure~\ref{fig:pipeline-learned} shows how the learned branch enters the
+computation of Figure~\ref{fig:pipeline}. All the trained parameters
+($\eta_q$, $b_q$, $W_Q$, $W_K$, and $v_q$ if the virtual positions are
+learned) act on the logits only: $A$ still depends only on the positions and
+can still be computed once per montage.
+
+\begin{figure}[t]
+  \centering
+  \input{figures/fig_pipeline_learned}
+  \caption{Encoder map with the learned score. Geometric branch: as in
+  Figure~\ref{fig:pipeline}. Learned branch: the positional encodings of the
+  virtual and real electrodes are projected by the trained matrices $W_Q$
+  and $W_K$ (blue) to queries $\mathbf Q_{\mathrm v}$ and keys
+  $\mathbf K_{\mathrm{pos}}$, whose scaled dot products form $S^{\mathrm{lrn}}$.
+  The two branches are summed into $S$, then the null logit, the mask and the
+  row softmax give $[A\mid\gamma]$, and $A$ mixes the channels of $X$ as
+  before. With $W_Q=0$ at initialisation, $S^{\mathrm{lrn}}=0$ and the map is
+  exactly the geometric kernel.}
+  \label{fig:pipeline-learned}
+\end{figure}
+
+\section{Decoder map (virtual $\to$ real)}\label{sec:decoder}
+
+hvEEGNet reconstructs its input, so its output $\hat{\mathbf Y}$ has the
+same shape $H\times Q\times T$.
+
+\subsection{Separate kernel}
+The decoder uses the same construction with the roles swapped: real
+positions are the queries and virtual positions the keys. It has its own
+parameters, one concentration $\kappa'^{(h)}$ per head, and no null logit,
+since every virtual electrode always exists:
+\begin{equation}
+  B^{(h)}_{cq} = \frac{\exp\bigl(\kappa'^{(h)} \inner{p_c}{u_q}\bigr)}{\sum_{q'}\exp\bigl(\kappa'^{(h)}\inner{p_c}{u_{q'}}\bigr)},
+  \qquad
+  \hat X = \frac{1}{H}\sum_{h=1}^H B^{(h)} \hat Y^{(h)} .
+\end{equation}
+Rows of $\hat X$ that correspond to padded channels ($M_c=0$) are ignored.
+In matrix form, for one head, $S' = \kappa'\,PU^\top\in\R^{C\times Q}$ and
+$B = \operatorname{softmax}_{\text{rows}}(S')$; Figure~\ref{fig:decoder-kernel}
+shows the computation. Like $A$, the matrix $B$ depends only on the
+positions and can be computed once per montage.
+
+\begin{figure}[t]
+  \centering
+  \input{figures/fig_decoder_kernel}
+  \caption{Decoder map with a separate kernel (one head; $Q=5$, $C=6$,
+  $T=10$ for illustration). Top: the construction of the encoder map with
+  the roles swapped. Each real electrode $p_c$ is a query, the cosines with
+  the virtual electrodes are scaled by $\kappa'$ and normalised along each
+  row, without a null column. Bottom: $B$ mixes the virtual channels of the
+  output $\hat Y$ of hvEEGNet back into the real montage. The highlighted row
+  of $B$ and column of $\hat Y$ produce the highlighted entry of $\hat X$.
+  Padded channels ($M_c=0$, white entry of the mask) are computed but
+  ignored in the loss. With $H$ heads, $\hat X$ is the average of
+  $B^{(h)}\hat Y^{(h)}$ over the heads.}
+  \label{fig:decoder-kernel}
+\end{figure}
+
+\subsection{Tied decoder (pseudo-inverse)}
+Alternatively, the decoder can be tied to the encoder. Stack the heads,
+$\tilde A = [A^{(1)};\dots;A^{(H)}]\in\R^{HQ\times C}$ and
+$\tilde{\hat Y} = [\hat Y^{(1)};\dots;\hat Y^{(H)}]\in\R^{HQ\times T}$, and set
+\begin{equation}
+  \hat X = \tilde A^{+}\,\tilde{\hat Y}, \qquad
+  \tilde A^{+} = (\tilde A^\top \tilde A)^{-1}\tilde A^\top \quad\text{(if $\rank \tilde A = C$)},
+  \qquad \tilde A^{+}\tilde A = I_C .
+\end{equation}
+$\tilde A^{+}$ is the Moore--Penrose pseudo-inverse. The channel map is then
+an injective embedding of the montage into the virtual space, with an exact
+left inverse: if hvEEGNet reproduced $\mathbf Y$ perfectly, $\hat X = X$
+exactly. There are no extra parameters. In practice $\hat X$ is computed
+with \texttt{torch.linalg.lstsq} (more stable than forming the inverse), and
+the condition number of $\tilde A$ should be monitored.
+Figure~\ref{fig:decoder-tied} shows the computation for one head.
+Unlike $B$ in the separate kernel, $A^{+}$ has entries of both signs: the
+pseudo-inverse undoes the smoothing of $A$ instead of adding more.
+
+\begin{figure}[t]
+  \centering
+  \input{figures/fig_decoder_tied}
+  \caption{Decoder map tied to the encoder (one head; $Q=5$, $C=6$, $T=10$
+  for illustration). Top: the pseudo-inverse $A^{+}=(A^{\top}A)^{-1}A^{\top}$ of
+  the encoder map; it exists when $\rank A=C$ and has no parameters of its
+  own. Middle: $A^{+}$ maps the output $\hat Y$ of hvEEGNet back into the real
+  montage; in practice $\hat X$ is obtained by solving the least-squares
+  problem $\min_{\hat X}\|A\hat X-\hat Y\|_F$, without forming $A^{+}$. Bottom:
+  $A^{+}A=I_C$, so the round trip real $\to$ virtual $\to$ real loses no
+  information. With $H$ heads, $A$ and $\hat Y$ are replaced by the stacked
+  $\tilde A\in\R^{HQ\times C}$ and $\tilde{\hat Y}\in\R^{HQ\times T}$.}
+  \label{fig:decoder-tied}
+\end{figure}
+
+\section{When is no information lost?}\label{sec:rank}
+
+\begin{proposition}
+Let $C$ be the number of existing channels.
+\begin{enumerate}
+  \item Every $X$ can be recovered from $Y=AX$ if and only if $A$ has full
+        column rank, $\rank A = C$. A necessary condition is $Q\ge C$.
+  \item Every $X\in\R^{C\times T}$ can be produced as $\hat X = B\hat Y$ for some
+        $\hat Y$ if and only if $\rank B = C$. A necessary condition is again $Q\ge C$.
+\end{enumerate}
+With $H$ heads, point 1 applies to the stacked matrix $\tilde A$ (necessary
+condition $HQ\ge C$), and point 2 to $[B^{(1)},\dots,B^{(H)}]\in\R^{C\times HQ}$.
+\end{proposition}
+
+\begin{proof}[Sketch]
+1.\ $Y=AX$ determines $X$ uniquely iff $Az=0$ has only the solution $z=0$,
+i.e.\ iff the $C$ columns of $A$ are linearly independent. 2.\ The image of
+$B$ is all of $\R^C$ iff $B$ has $C$ independent rows. In both cases the
+rank is at most $\min(Q,C)$.
+\end{proof}
+
+\begin{remark}
+Point~2 shows that the smoothing in $B$ is not a limitation in itself:
+$f_\theta$ produces $\hat Y$ freely and can learn to ``pre-sharpen'' it. The
+binding constraint is the encoder. $Q$ must cover the largest montage
+($Q \ge \max_{\text{datasets}} C$), and $\kappa$ must be large enough for
+$A$ to be well conditioned: a very smooth $A$ has full rank in theory but
+almost dependent columns in practice. As $\kappa\to\infty$ with
+$\{p_c\}\subseteq\{u_q\}$, $A$ tends to a selection matrix and the map
+becomes the identity on the channels that exist.
+
+Conversely, a recording with $C<Q$ channels produces virtual signals that
+lie in a $C$-dimensional subspace of $\R^Q$. The virtual channels are then
+redundant, but no information is invented, apart from what the
+interpolation itself implies.
+\end{remark}
+
+\section{Extension: signal-dependent mapping}\label{sec:content}
+
+So far $A$ depends only on positions. It can also depend on the content of
+the signal. Let
+\begin{equation}
+  g_\psi : \R^{T} \to \R^{d_g}, \qquad h_c = g_\psi(X_{c,:}),
+\end{equation}
+be a channel embedding with parameters $\psi$ (e.g.\ a small 1D CNN with
+global pooling). $X_{c,:}\in\R^T$ is the signal of channel $c$, and
+$d_g$ is the size of the embedding. $g_\psi$ is the same for all channels,
+so the map still does not depend on the order of the channels.
+
+\subsection{Content-aware keys}
+The signal embedding enters only the keys, i.e.\ the side that describes
+the real electrodes. The queries remain the fixed identities of the virtual
+electrodes. Extending the score of Section~\ref{sec:learned}:
+\begin{equation}
+  s_{qc}(X) = \underbrace{\kappa_q \inner{u_q}{p_c}
+  + \frac{1}{\sqrt d}\,\bigl\langle W_Q\,\varphi(u_q),\, W_K\,\varphi(p_c)\bigr\rangle}_{s^{\text{pos}}_{qc}}
+  + \underbrace{\frac{1}{\sqrt d}\,\bigl\langle W_Q\,\varphi(u_q),\, W_H\, h_c \bigr\rangle}_{s^{\text{content}}_{qc}(X)},
+  \qquad W_H\in\R^{d\times d_g}.
+\end{equation}
+$A(X)$ is then obtained from $s_{qc}(X)$ exactly as in
+Section~\ref{sec:encoder} (null logit and mask included). With $W_H$
+initialised to zero, $s^{\text{content}}=0$ and training starts from the
+position-only map.
+
+\paragraph{Context between channels.} Because $h_c$ is computed for each
+channel independently, a channel cannot be judged relative to the others
+(e.g.\ ``this channel is much noisier than its neighbours''). A cheap way to
+add context is to use the deviation from the mean over existing channels,
+\begin{equation}
+  \tilde h_c = h_c - \frac{\sum_{c'} M_{c'} h_{c'}}{\sum_{c'} M_{c'}} ,
+\end{equation}
+in place of $h_c$. A richer option is one self-attention layer among the
+channel tokens $\{h_c + W_P\varphi(p_c)\}$ (with $W_P\in\R^{d_g\times d_\varphi}$)
+before building the keys.
+
+\subsection{Matrix form}
+With $\Phi(U)$, $\Phi(P)$, $\mathbf Q_{\mathrm v}$ and $\mathbf K_{\mathrm{pos}}$ as in
+Section~\ref{sec:learned}, let $H\in\R^{C\times d_g}$ have rows
+$h_c^\top$, with masked mean $\bar h = H^\top M/(\mathbf 1^\top M)\in\R^{d_g}$ and
+centred version $\tilde H = H - \mathbf 1\bar h^\top$. Then
+\begin{align}
+  \mathbf Q_{\mathrm v} &= \Phi(U)\,W_Q^\top \in\R^{Q\times d}
+    &&\text{(queries)}\\
+  \mathbf K_{\mathrm{pos}} &= \Phi(P)\,W_K^\top \in\R^{C\times d}
+    &&\text{(positional keys)}\\
+  \mathbf K_{\mathrm{content}} &= \tilde H\,W_H^\top \in\R^{C\times d}
+    &&\text{(content keys)}\\
+  S(X) &= \underbrace{\operatorname{diag}(\kappa)\,UP^\top}_{S^{\mathrm{geo}}}
+        + \underbrace{\tfrac{1}{\sqrt d}\,\mathbf Q_{\mathrm v}\mathbf K_{\mathrm{pos}}^\top}_{S^{\mathrm{lrn}}}
+        + \underbrace{\tfrac{1}{\sqrt d}\,\mathbf Q_{\mathrm v}\mathbf K_{\mathrm{content}}^\top}_{S^{\mathrm{content}}(X)},
+\end{align}
+with $S^{\mathrm{pos}} = S^{\mathrm{geo}} + S^{\mathrm{lrn}}$ the position-only part.
+$A(X)$ follows from $S(X)$ exactly as in the position-only case. The
+bold $\mathbf Q_{\mathrm v}$ (a matrix) should not be confused with the
+number $Q$ of virtual electrodes. Figure~\ref{fig:pipeline-content} shows
+the computation.
+
+\begin{figure}[t]
+  \centering
+  \input{figures/fig_pipeline_content}
+  \caption{Matrix pipeline of the signal-dependent encoder map. Top row:
+  each channel of the trial is embedded by the shared network $g_\psi$,
+  centred over the existing channels and projected to the keys
+  $\mathbf K_{\mathrm{content}}$. Second row: positional encodings give the
+  queries of the virtual electrodes and the positional keys of the real
+  ones. Third row: the logits are the sum of the geometric kernel, the
+  learned positional term and the content term; only the last one depends
+  on $X$. With the bounded variant of Section~\ref{sec:risks},
+  $S^{\mathrm{content}}$ is replaced by $\alpha\tanh(S^{\mathrm{content}})$.
+  Bottom row: as in Figure~\ref{fig:pipeline}, $A(X)$ mixes the channels of
+  the same trial. With $W_H=0$ at initialisation, $S^{\mathrm{content}}=0$
+  and the map reduces to the position-only one.}
+  \label{fig:pipeline-content}
+\end{figure}
+
+\subsection{Properties}
+\begin{itemize}
+  \item $A(X)$ is computed once per trial and is constant in time.
+        $Y = A(X)\,X$ is therefore still a mixing with non-negative weights
+        that is identical at every time sample, so the units ($\mu$V) and the
+        temporal structure are preserved. The map as a whole, however, is
+        nonlinear in $X$, because the weights depend on $X$.
+  \item What it can learn: down-weighting noisy, flat or artefactual channels;
+        compensating for differences in impedance or local reference; and,
+        generally, choosing which neighbours to trust for each virtual electrode.
+  \item The rank conditions of Section~\ref{sec:rank} now have to hold per
+        trial: $\rank A(X) = C$ for each recording.
+\end{itemize}
+
+\subsection{Consequences for the decoder}
+The decoder should remain position-only, $B = B(\{p_c\},\{u_q\})$.
+In a VAE, new samples are generated from the prior without any input $X$,
+so a decoder that depends on $X$ (e.g.\ the tied $\hat X = \tilde A(X)^{+}\tilde{\hat Y}$)
+cannot be used for generation. The tied decoder is therefore only compatible
+with the position-only encoder, or with pure reconstruction.
+
+\subsection{Risks and regularisation}\label{sec:risks}
+The embedding $h_c$ can easily encode the identity of the \emph{dataset}
+(amplitude statistics, line noise, reference). Different datasets could then
+be mapped onto different virtual headsets, which defeats the purpose of a
+shared space. Two simple safeguards:
+\begin{enumerate}
+  \item Bound the content term, $s_{qc} = s^{\text{pos}}_{qc} + \alpha\tanh\bigl(s^{\text{content}}_{qc}\bigr)$,
+        with $\alpha>0$ fixed and small. The content can then modify each
+        logit by at most $\pm\alpha$, i.e.\ each weight by at most a factor
+        $e^{\pm 2\alpha}$ before normalisation.
+  \item Penalise deviations from the position-only map, adding to the loss
+        \begin{equation}
+          \mathcal R = \mu\,\bigl\|A(X) - A^{\text{pos}}\bigr\|_F^2 ,
+        \end{equation}
+        where $A^{\text{pos}}$ is the map computed from $s^{\text{pos}}$ alone,
+        $\|\cdot\|_F$ is the Frobenius norm and $\mu\ge 0$ a weight.
+\end{enumerate}
+Comparing the rows of $A(X)$ across datasets (e.g.\ for the same electrode
+names) is a direct diagnostic of whether this happens.
+
+\paragraph{Time-varying variant (out of scope).} Computing $A$ on short
+windows gives a mixing $A_t(X)$ that changes in time. Abrupt changes of
+$A_t$ between windows create discontinuities in $Y$, so this would require
+smoothing $A_t$ in time and is left for later.
+
+\section{Loss}\label{sec:loss}
+
+hvEEGNet is trained as a VAE. With $z$ the latent variables,
+$q_\theta(z\mid\mathbf Y)$ its approximate posterior and $p(z)$ the prior,
+the loss for one trial is
+\begin{equation}
+  \mathcal L
+  = \mathcal L_{\text{rec}}\bigl(M\odot X,\; M\odot \hat X\bigr)
+  + \lambda\, \mathcal L_{\text{rec}}\bigl(\operatorname{sg}[\mathbf Y],\; \hat{\mathbf Y}\bigr)
+  + \beta\, \mathrm{KL}\bigl(q_\theta(z\mid\mathbf Y)\,\|\,p(z)\bigr)
+  \;\bigl(+\,\mathcal R\bigr).
+\end{equation}
+\begin{itemize}
+  \item $\mathcal L_{\text{rec}}$ is hvEEGNet's reconstruction term (e.g.\
+        soft-DTW), summed over channels. $M\odot X$ multiplies row $c$ of $X$ by
+        $M_c$, so padded channels do not contribute.
+  \item The first term is the main objective, in real-electrode space.
+  \item The second term (optional, $\lambda\ge0$, default $0$) also asks for
+        a good reconstruction in virtual space. $\operatorname{sg}[\cdot]$
+        (stop-gradient) treats $\mathbf Y$ as a fixed target: otherwise the
+        encoder map could reduce this term by making $\mathbf Y$ trivial
+        (e.g.\ all virtual channels equal). For the same reason this term
+        can never be used alone.
+  \item $\beta\ge0$ weights the KL divergence, as in hvEEGNet.
+  \item $\mathcal R$ is added only with the extension of
+        Section~\ref{sec:content}.
+\end{itemize}
+
+\paragraph{Channel-dropout augmentation.} During training a random subset
+of the existing channels is removed from the \emph{input}: a second mask
+$M^{\text{in}}\le M$ (element-wise) is used in $A$, while the full $M$ is used
+in the real-space loss. The model must therefore reconstruct electrodes it
+did not observe. This is what teaches the map to handle different montages,
+even within a single dataset.
+
+\section{Preprocessing assumptions}\label{sec:preproc}
+
+The map compensates for different \emph{positions}, not for other
+differences between datasets. These must be removed beforehand:
+\begin{itemize}
+  \item \textbf{Units:} all data in $\mu$V (hvEEGNet's soft-DTW loss degenerates
+        on data in volts).
+  \item \textbf{Sampling rate and length:} the same for all datasets, since
+        hvEEGNet is built for a fixed $T$.
+  \item \textbf{Reference:} datasets use different references (ear, Cz,
+        average). Re-referencing everything to the common average is the
+        simplest choice, but note that the common average of a 22-channel
+        motor cap differs from that of a 64-channel cap. The reference is
+        therefore still not fully identical between montages. The
+        channel-dropout augmentation partly exposes the model to this
+        effect.
+\end{itemize}
+
+\section{Baseline}\label{sec:baseline}
+
+The natural non-learned baseline is spherical-spline interpolation
+(Perrin et al., 1989) from $\{p_c\}$ to the same $\{u_q\}$. It gives a fixed
+$A$ (computed in closed form, not trained), and its decoder is the spline
+interpolation in the opposite direction. The learned channel map should be
+compared against it: if it does not beat this baseline, learning the
+mapping is not worth it.
+
+\end{document}
