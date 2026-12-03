@@ -1,0 +1,43 @@
+% Tied decoder on one padded trial: HQ = 8 stacked rows, C = 6 channels (4 real, 2 padded), T = 5.
+\begin{tikzpicture}[>=Stealth, font=\footnotesize]
+  % ======== (a) the stacked map of a padded trial is rank deficient ========
+  \node[anchor=west, font=\small\bfseries] at (0,0.75) {(a) Padded trial};
+  \zmat{AT}{(0,0)}{6}{8}{attcol}{5,6}{0}
+  \draw[decorate, decoration={brace, mirror, amplitude=3pt}] (0,-2.16) -- (1.04,-2.16)
+    node[midway, below=3pt, font=\scriptsize, text=realcol] {real};
+  \draw[decorate, decoration={brace, mirror, amplitude=3pt}] (1.06,-2.16) -- (1.56,-2.16)
+    node[midway, below=3pt, font=\scriptsize, text=black!60] {padded};
+  \node[font=\footnotesize, align=center] at (0.78,-3.05) {$\tilde A$\\[-1pt]{\scriptsize\color{black!65}$HQ\times C$}};
+  % A^T A
+  \zmat{ATA}{(2.7,-0.26)}{6}{6}{attcol}{5,6}{5,6}
+  \draw[->] (AT.east) -- node[above, font=\scriptsize]{$\tilde A^{\top}\tilde A$} (ATA.west);
+  \node[below=2pt of ATA, align=center, font=\footnotesize] (ATAlab) {$\tilde A^{\top}\tilde A$\\[-1pt]{\scriptsize\color{black!65}$C\times C$}};
+  \node[below=0pt of ATAlab, align=center, font=\scriptsize, text=red!70!black] {rows/columns 5--6 are zero\\$\Rightarrow$ singular, $(\tilde A^{\top}\tilde A)^{-1}$ does not exist};
+
+  % ======== (b) augmented system ========
+  \node[anchor=west, font=\small\bfseries] at (6.3,0.75) {(b) Augmented system};
+  % stacked map, then diag(1 - M) below it
+  \zmat{AA}{(7.0,0)}{6}{8}{attcol}{5,6}{0}
+  \zmat{D}{(7.0,-2.34)}{6}{6}{white}{0}{0}
+  \onecell{D}{5}{5}
+  \onecell{D}{6}{6}
+  \draw[decorate, decoration={brace, amplitude=3pt}] (6.9,-2.08) -- (6.9,0)
+    node[midway, left=4pt, font=\footnotesize] {$\tilde A$};
+  \draw[decorate, decoration={brace, amplitude=3pt}] (6.9,-3.90) -- (6.9,-2.34)
+    node[midway, left=4pt, font=\footnotesize, align=right] {$\operatorname{diag}(\mathbf 1-M)$\\{\scriptsize\color{black!65}$C\times C$}};
+  % unknown
+  \node at (8.82,-1.95) {$\cdot$};
+  \zmat{XH}{(9.05,-1.17)}{5}{6}{black}{0}{5,6}
+  \node[below=2pt of XH, align=center, font=\footnotesize] {$\hat X$\\[-1pt]{\scriptsize\color{black!65}$C\times T$}};
+  % target
+  \node at (10.6,-1.95) {$=$};
+  \zmat{YT}{(10.85,0)}{5}{8}{virtcol}{0}{0}
+  \zmat{ZT}{(10.85,-2.34)}{5}{6}{white}{0}{0}
+  \draw[decorate, decoration={brace, amplitude=3pt}] (12.25,0) -- (12.25,-2.08)
+    node[midway, right=4pt, font=\footnotesize] {$\tilde{\hat Y}$};
+  \draw[decorate, decoration={brace, amplitude=3pt}] (12.25,-2.34) -- (12.25,-3.90)
+    node[midway, right=4pt, font=\footnotesize] {$0$};
+  % reading of the extra rows
+  \draw[->, nullcol] ($(D-nw)+(1.56,-1.17)$) -- ++(0.55,-0.75)
+    node[below, align=center, font=\scriptsize, text=nullcol] {extra equation\\$\hat X_{c,:}=0$ for padded $c$};
+\end{tikzpicture}

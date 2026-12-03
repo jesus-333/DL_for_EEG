@@ -45,32 +45,36 @@ Convert to bool, additionally accepting the strings `'True'`/`'False'` (case-ins
 
 Trial-level dataset for classification. Stores every trial as a 4-D tensor `[trials, 1, channels, time]`; the size-1 "depth" axis exists so the data feeds `torch.nn.Conv2d` directly.
 
-### `__init__(self, data, labels, ch_list, normalize = -1, fs = 1)`
+### `__init__(self, data, labels, ch_list, normalize = -1, fs = 1, lazy_load = False)`
 
 | Param | Type | Meaning | Default |
 |-------|------|---------|---------|
-| `data` | `numpy.ndarray` | EEG trials, shape **`[Trials, 1, channels, time samples]`** (4-D, axis 1 == 1). | required |
+| `data` | `numpy.ndarray`, path (`str` / `os.PathLike`) to a `.npy` file, or `numpy.memmap` | EEG trials, shape **`[Trials, 1, channels, time samples]`** (4-D, axis 1 == 1). A path is read fully in memory when `lazy_load = False`. With `lazy_load = True` it must be a path or a memmap from `numpy.load(path, mmap_mode = ...)`. | required |
 | `labels` | `numpy.ndarray` | integer class labels, shape `[Trials]`. | required |
 | `ch_list` | list / sequence or None | channel names, used to resolve channel names in the plot methods and returned by `get_dataset`. | required (may be `None`) |
-| `normalize` | int | normalization code (see table below). | `-1` |
+| `normalize` | int | normalization code (see table below). Must be `-1` when `lazy_load = True` (else `ValueError`). | `-1` |
 | `fs` | float | sampling frequency (Hz) of the signal, stored as `self.fs` and used by the plot methods. `1` means a normalized frequency (each sample treated as 1 ms; frequency axis labeled as normalized). `get_dataset` fills it from the raw moabb recordings (or `resample_freq`). | `1` |
+| `lazy_load` | bool | if True the `.npy` file is memory-mapped read-only and each trial is read from disk in `__getitem__` (datasets larger than RAM). | `False` |
 
 Behavior:
-- **Shape check:** raises `ValueError` if `data.ndim != 4` or `data.shape[1] != 1`.
-- **Type conversion:** `self.data = torch.from_numpy(data).float()` (→ `torch.float32`), `self.labels = torch.from_numpy(labels).long()` (→ `torch.int64`). **`data`/`labels` must be numpy arrays** — unlike `EEG_Dataset_ChWi`, this class has no torch-tensor branch, so passing a torch tensor raises.
+- **Shape check:** raises `ValueError` if `data.ndim != 4` or `data.shape[1] != 1` (with lazy loading the shape is read from the `.npy` header, nothing is loaded). Also raises `ValueError` if `len(labels) != n_trials`.
+- **Lazy loading (`lazy_load = True`):** `self.data_path` stores the file path (a memmap received is reopened from its `filename` in read-only mode); `self.data = numpy.load(self.data_path, mmap_mode = 'r')`, i.e. a **`numpy.memmap`, not a tensor** (its `.shape` works the same, so scripts reading `dataset.data.shape` are unaffected). `TypeError` for an in-memory array, `FileNotFoundError` for a missing file. `__getstate__` drops the memmap from the pickled state and `__setstate__` reopens it, so `DataLoader(num_workers > 0)` workers each get their own map instead of a pickled copy of the whole array. Multiple files (e.g. one per recording) combine with `torch.utils.data.ConcatDataset`.
+- **Type conversion (in-memory mode):** `self.data = torch.from_numpy(data).float()` (→ `torch.float32`), `self.labels = torch.from_numpy(labels).long()` (→ `torch.int64`). **`data`/`labels` must be numpy arrays** — unlike `EEG_Dataset_ChWi`, this class has no torch-tensor branch, so passing a torch tensor raises.
 - Stores `self.ch_list` verbatim and `self.fs` (the sampling frequency).
 - Applies normalization by dispatching on `normalize` (see below). Note `normalize = -1` (and any value other than 1/2/3) means **no normalization**.
 
 ### Attributes stored
 | Attribute | Type | Shape / content |
 |-----------|------|-----------------|
-| `self.data` | `torch.float32` | `[trials, 1, channels, time]` |
+| `self.data` | `torch.float32` (in memory) or read-only `numpy.memmap` (lazy) | `[trials, 1, channels, time]` |
+| `self.lazy_load` | bool | whether the data are memory-mapped |
+| `self.data_path` | str or None | path of the memory-mapped `.npy` file (`None` in memory) |
 | `self.labels` | `torch.int64` | `[trials]` |
 | `self.ch_list` | list or None | channel names |
 | `self.fs` | float | sampling frequency (Hz); `1` = normalized frequency |
 
 ### `__getitem__(self, idx) -> (Tensor, Tensor)`
-Returns the tuple `(self.data[idx], self.labels[idx])`, i.e. one trial `[1, channels, time]` and its scalar label. This is exactly the `(data, label)` pair the `jade.training` loops expect from a `DataLoader`.
+Returns the tuple `(self.data[idx], self.labels[idx])`, i.e. one trial `[1, channels, time]` and its scalar label. With lazy loading the trial is read from disk and returned as a new `torch.float32` tensor (copied with `np.array`, since `torch.from_numpy` rejects the read-only map). This is exactly the `(data, label)` pair the `jade.training` loops expect from a `DataLoader`.
 
 ### `__len__(self) -> int`
 Returns `len(self.labels)` (number of trials).
@@ -123,7 +127,8 @@ The sampling frequency comes from `self.fs`. When it is `1` (the default, i.e. n
 | Helper | Purpose / notes |
 |--------|-----------------|
 | `_resolve_channel(idx_ch) -> (idx_ch_int, ch_label)` | Turns an int index or a channel-name string into `(int index, label)`. Name lookup uses `self.ch_list`; raises `ValueError` if `ch_list is None` or the name is absent. For an int index the label is the channel name when available, else the int. |
-| `_plot_time_on_ax(ax, idx_sample, idx_ch_int, plot_config)` | Extracts `self.data[idx_sample, 0, idx_ch_int]` → numpy, builds a ms time axis `arange(N)/self.fs*1000`, plots, labels ("Time [ms]" / "Amplitude [µV]"), grid, optional limits/ticks. |
+| `_get_signal(idx_sample, idx_ch_int)` | Returns one channel of one trial as a numpy array, in both the in-memory and the lazy mode. Used by the two helpers below. |
+| `_plot_time_on_ax(ax, idx_sample, idx_ch_int, plot_config)` | Extracts the signal via `_get_signal` → builds a ms time axis `arange(N)/self.fs*1000`, plots, labels ("Time [ms]" / "Amplitude [µV]"), grid, optional limits/ticks. |
 | `_plot_freq_on_ax(ax, idx_sample, idx_ch_int, plot_config, freq_config)` | Extracts the signal, calls `compute_frequency_spectrum(signal, fs=self.fs, ...)`, plots PSD. Axis labels depend on `self.fs`: `self.fs != 1` → "Frequency [Hz]" / "PSD [µV²/Hz]"; `self.fs == 1` → "Normalized frequency" / "PSD [µV²]". |
 | `_build_title(plot_config, idx_sample, ch_label) -> str` | `"{title_prefix} - {idx_trial} - {idx_ch}"`; drops the prefix (and its `-`) when `title_prefix is None`. |
 | `_save_figure(fig, plot_config, idx_sample, ch_label)` | No-op unless `save_plot`. Creates `plot_path` (`os.makedirs(..., exist_ok=True)`), builds file name `"{title_prefix}_{idx_trial}_{idx_ch}"` (prefix dropped when None), and `fig.savefig` in every requested format with `bbox_inches='tight'`. |

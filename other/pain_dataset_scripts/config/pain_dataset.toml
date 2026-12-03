@@ -1,0 +1,112 @@
+# =====================================================================
+# Config of the pain dataset (varPain, TUM) preprocessing / epoching
+# =====================================================================
+# Read by other/pain_dataset_scripts/pain_dataset.py (load_config / prepare_dataset).
+# Every key can be omitted: it then takes the default value written in DEFAULT_CONFIG (pain_dataset.py).
+# The values below are the defaults, except the filter (no filter by default).
+# See README.md and examples_filters_and_splits.md (same folder of pain_dataset.py) for the details.
+#
+# Pipeline: read raw recording -> preprocess (continuous signal) -> epoch -> split -> select -> reject -> normalize -> save
+
+# ---------------------------------------------------------------------
+[data]
+# Subjects to use: "all", or a list of strings and/or integers, e.g. ["sub-001", "sub-159"] or [1, 159].
+subjects = "all"
+# Sessions to use (integers or strings like "ses-1").
+sessions = [1, 2]
+# Subjects to remove (same formats of subjects), e.g. [40, 50].
+exclude_subjects = []
+
+# ---------------------------------------------------------------------
+[preprocess]
+# Applied to the continuous recording, before the epoching, in this order:
+# drop channels -> add reference channel -> re-reference -> pick channels -> filters -> resample.
+
+# Channels removed by name (the skin conductance channel is typed as EEG in some files).
+drop_channels = ["GSR_MR_100_finger"]
+# Channels to keep (after the re-referencing, so the average reference uses all of them). [] = keep all.
+pick_channels = []
+# Online reference channel added back as a flat channel before the re-referencing ("" = do not add it).
+add_reference_channel = "FCz"
+# Reference: "none" (keep the online reference, FCz) or "average".
+reference = "average"
+# New sampling frequency in Hz (0 = no resampling, keep 1000 Hz). MNE applies the anti-aliasing filter.
+resample_freq = 0
+
+# Filters, applied in order. Each one is either an inline table with the fields of jade's filter_config,
+# or a path (relative to this file) to a filter TOML, e.g. "../../../training/config/starting_config/dataset/filter/highpass.toml".
+# filter_type: "bandpass" (l_freq, h_freq), "bandstop", "lowpass" (h_freq), "highpass" (l_freq), "notch" (freqs). method: "iir" or "fir".
+# Example (commented): high-pass 0.5 Hz + low-pass 45 Hz, both FIR.
+# filters = [
+#     { filter_type = "highpass", l_freq = 0.5, method = "fir" },
+#     { filter_type = "lowpass" , h_freq = 45.0, method = "fir" },
+# ]
+filters = []
+
+# ---------------------------------------------------------------------
+[windows]
+# Windows cut from the task recordings, relative to the laser onset (seconds).
+# Predefined: "pre" = [-1, 0], "post" = [0, 1], "post_late" = [1, 2].
+# Custom: "custom_normal" and "custom_test", with start and end set below.
+# All the windows (rest included) must have the same length.
+use = ["pre", "post"]
+# Start and end (s) of the custom windows. Used only when listed in `use`, e.g. custom_normal = [-2.0, -1.0].
+custom_normal = []
+custom_test = []
+# Windows must lie in [-3.0, 2.98] s (before: previous trial, after: cue and verbal rating). True = only a warning.
+allow_outside_trial_limits = false
+
+[windows.rest]
+# Consecutive windows cut from the resting state recordings (window name "rest").
+use = false
+# Length (s), must be equal to the length of the other windows.
+length = 1.0
+# Distance (s) between the starts of two consecutive windows (= length: no overlap).
+step = 1.0
+
+# ---------------------------------------------------------------------
+[split]
+# "none"    : everything in train.
+# "subject" : different subjects in train / validation / test (cross-subject).
+# "session" : train_sessions for train (validation_fraction of their trials for validation), test_sessions for test.
+# "trial"   : inside every recording, a random fraction of the trials for validation / test (single-subject or cross-subject).
+mode = "subject"
+seed = 42
+# Fractions of subjects (mode "subject") or of trials of each recording (modes "trial", "session").
+validation_fraction = 0.1
+test_fraction = 0.2
+# Mode "subject" only: explicit lists. If any of them is not empty they replace the random draw (subjects not listed are not used).
+train_subjects = []
+validation_subjects = []
+test_subjects = []
+# Mode "session" only.
+train_sessions = [1]
+test_sessions = [2]
+
+# ---------------------------------------------------------------------
+[selection]
+# Windows saved for each split, as a pandas query on the metadata columns
+# (subject, session, task, trial, intensity, rating, window, window_start_s, window_end_s, ptp_max_uV). "" = all the windows of the split.
+# Windows without a rating fail every condition on the rating.
+# Setup 1 (normal = before the laser): train/validation = "window == 'pre'".
+# Setup 2 (normal = after the laser, no pain): train/validation = "window == 'post' and rating <= 10".
+train = "window == 'pre'"
+validation = "window == 'pre'"
+test = ""
+
+# ---------------------------------------------------------------------
+[rejection]
+# Remove the windows whose largest peak-to-peak amplitude (over the channels, in uV, before the normalization) exceeds the threshold. 0 = off.
+ptp_threshold_uV = 0
+# Splits where the rejection is applied (rejecting test windows would remove the trials to evaluate).
+splits = ["train", "validation"]
+
+# ---------------------------------------------------------------------
+[normalization]
+# "none", "zscore" (mean / std) or "robust_zscore" (median / IQR scaled to the std of a Gaussian), per channel.
+method = "zscore"
+# Statistics per "session", "subject" or "global" (all the training data together).
+group = "session"
+# Windows used to compute the statistics (pandas query), taken from the training split.
+# A group without such windows in the training split (e.g. a test subject) uses its own windows of this kind (calibration).
+reference = "window == 'pre'"

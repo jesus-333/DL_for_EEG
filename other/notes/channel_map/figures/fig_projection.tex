@@ -1,0 +1,42 @@
+% Sagittal (midline) cross-section of the MNE standard_1005 template.
+% Coordinates in mm: horizontal = -y (anterior to the left), vertical = z.
+% Fitted sphere: o = (y=-16.3, z=-1.2) mm, rho = 98.5 mm. Unit sphere drawn with radius 40 mm.
+\begin{tikzpicture}[x=0.032cm, y=0.032cm, >=Stealth, font=\small]
+  \coordinate (O0) at (0,0);          % template origin
+  \coordinate (o)  at (16.3,-1.2);    % fitted centre
+  % fitted sphere (dashed)
+  \draw[virtcol, dashed, thick] (o) circle (98.5);
+  % scalp through the template electrodes
+  \draw[gray!70, thick] plot[smooth, tension=0.6] coordinates
+     {(-86,-20) (-88.2,-1.7) (-80.8,35.4) (-58.5,66.5) (-27.4,88.7) (9.2,100.2)
+      (47.3,99.4) (81.1,82.6) (102.2,50.6) (114.9,14.7) (118.6,-23.1) (116,-40)};
+  % unit sphere around o
+  \draw[realcol, thick] (o) circle (40);
+  % electrodes: name / y / z / p_y / p_z
+  \foreach \n/\ey/\ez/\py/\pz/\lab in {
+      Fpz/88.2/-1.7/1.000/-0.005/left, AFz/80.8/35.4/0.936/0.353/above left,
+      Fz/58.5/66.5/0.742/0.671/above left, FCz/27.4/88.7/0.437/0.899/above left,
+      Cz/-9.2/100.2/0.070/0.998/above, CPz/-47.3/99.4/-0.295/0.956/above right,
+      Pz/-81.1/82.6/-0.612/0.791/above right, POz/-102.2/50.6/-0.856/0.517/right,
+      Oz/-114.9/14.7/-0.987/0.159/right, Iz/-118.6/-23.1/-0.978/-0.209/right} {
+    \coordinate (r\n) at (-\ey,\ez);
+    \coordinate (p\n) at ($(o)+(-40*\py,40*\pz)$);
+    \draw[realcol!45, thin] (o) -- (r\n);
+    \fill[realcol] (p\n) circle (1.6pt);
+    \draw[black, fill=white] (r\n) circle (2.2pt);
+    \node[\lab, inner sep=3pt, font=\footnotesize] at (r\n) {\n};
+  }
+  % centres
+  \fill[virtcol] (o) circle (2.2pt);
+  \node[above right, inner sep=2pt] at (o) {$o$};
+  \draw[black, fill=white] (O0) circle (2pt);
+  \draw[gray, ->, shorten >=3pt] (-45,-55) node[below, font=\footnotesize, text=black] {template origin} -- (O0);
+  % radius rho
+  \draw[virtcol, thick, ->] (o) -- ($(o)+(-30:98.5)$) node[pos=0.75, below left, inner sep=1pt] {$\rho$};
+  % labels of one electrode and of the unit sphere
+  \node[below right, inner sep=1pt, font=\footnotesize] at (rFz) {$r_c$};
+  \node[below right, inner sep=1pt, font=\footnotesize, text=realcol] at (pFz) {$p_c$};
+  \node[font=\footnotesize, text=realcol] at ($(o)+(0,-27)$) {$\mathbb S^2$};
+  \node[font=\footnotesize, anchor=west] at (-130,-75) {$\leftarrow$ anterior};
+  \node[font=\footnotesize, anchor=east] at (150,-75) {posterior $\rightarrow$};
+\end{tikzpicture}

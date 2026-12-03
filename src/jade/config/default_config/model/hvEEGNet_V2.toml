@@ -1,0 +1,109 @@
+# =====================================================================
+# Default hvEEGNet V2 model configuration (jade.config.model.hvEEGNet_V2_config)
+# =====================================================================
+# hvEEGNet V2 is hvEEGNet wrapped between the two layers of the Attention-Channel Map (ACM):
+#
+#     x (B, 1, C, T) -> acm encoder -> y (B, H, Q, T) -> hvEEGNet -> y_hat (B, H, Q, T) -> acm decoder -> x_r (B, 1, C, T)
+#
+# The trial (any montage, C channels) is mapped onto Q virtual electrodes with H heads, processed by
+# hvEEGNet, and mapped back onto the real montage. See other/notes/channel_map for the theory.
+# Load it with: hvEEGNet_V2_config.from_toml("hvEEGNet_V2.toml").
+#
+# NOTE: the model is EXPERIMENTAL (task = "experimental"). Its forward needs the positions of the
+# electrodes of each trial, so it is trained by an ad-hoc script, not by jade.training.
+
+# Which model to build: "hveegnet_v2" (or its alias "hveegnet_acm").
+name = "hveegnet_v2"
+
+# ---------------------------------------------------------------------
+# Attention-Channel Map
+# ---------------------------------------------------------------------
+[acm]
+name = "acm"
+
+# --- Virtual electrodes ---
+# Names of the Q virtual electrodes (default: the 32 channels of the 10-20 BioSemi 32 layout).
+# Every name must exist in the template.
+virtual_channel_names = [
+    "Fp1", "AF3", "F7",  "F3",  "FC1", "FC5", "T7",  "C3",
+    "CP1", "CP5", "P7",  "P3",  "Pz",  "PO3", "O1",  "Oz",
+    "O2",  "PO4", "P4",  "P8",  "CP6", "CP2", "C4",  "T8",
+    "FC6", "FC2", "F4",  "F8",  "AF4", "Fp2", "Fz",  "Cz",
+]
+# Train the positions of the virtual electrodes (u_q = v_q / ||v_q||).
+learn_virtual_positions = false
+# MNE standard montage used to look up the positions (real and virtual). colin27_1005 needs mne >= 1.13.
+template = "colin27_1005"
+
+# --- Encoder: heads, kernel and coverage ---
+# Number of heads H. Each head has its own concentrations and null logits; the heads are the depth
+# axis of the input of hvEEGNet (its depth_first_layer is set to H automatically).
+n_heads = 1
+# Initial width sigma of the kernel, in degrees (kappa = 1 / sigma^2, sigma in radians). One value,
+# or a list with one value per head. 20 degrees ~ distance between neighbouring 10-10 electrodes.
+initial_kernel_width_deg = 20.0
+# Optional [sigma_min, sigma_max] (degrees): the widths of the heads are spaced geometrically in this
+# range, so each head starts at a different spatial scale. Cannot be combined with a list above.
+# kernel_width_range_deg = [10.0, 40.0]
+# Add the null logit (a virtual electrode far from every real electrode goes to zero).
+use_null_logit = true
+# Initial coverage angle theta_c, in degrees (b = kappa cos(theta_c)): an isolated real electrode at
+# theta_c from a virtual one leaves it half suppressed (gamma = 0.5). One value, or one per head.
+coverage_angle_deg = 45.0
+
+# --- Encoder: learned score (spherical harmonics attention) ---
+# Add the learned term <W_Q phi(u_q), W_K phi(p_c)> / sqrt(d) to the logits (W_Q starts at zero, so
+# training starts from the geometric kernel). Each head has its own W_Q and W_K.
+use_learned_score = false
+# Maximum degree L of the spherical harmonics (d_phi = (L + 1)^2).
+spherical_harmonics_degree = 4
+# Dimension d of the attention space.
+attention_dimension = 16
+
+# --- Decoder ---
+# "separate": own position-based kernel, one concentration per head (can decode generated samples).
+# "tied"    : pseudo-inverse of the encoder map, no parameters (generated samples stay in the virtual space).
+decoder_type = "separate"
+# Initial width (degrees) of the separate decoder, one value or one per head. If omitted, each head
+# of the decoder starts with the width of the corresponding head of the encoder.
+# decoder_initial_kernel_width_deg = 20.0
+
+# ---------------------------------------------------------------------
+# Inner hvEEGNet (same keys as hvEEGNet.toml)
+# ---------------------------------------------------------------------
+# NOTE: C, depth_first_layer, c_kernel_2 and input_size are DERIVED from the [acm] section
+# (C = Q, depth_first_layer = H, c_kernel_2 = [Q, 1], input_size = [1, H, Q, T]) and always
+# overwritten, so they are not listed here. T is the number of time samples of the data.
+[hveegnet]
+name = "hveegnet"
+T = 1000
+
+use_bias = false
+D = 2
+activation = "elu"
+prob_dropout = 0.5
+use_dropout_2d = true
+
+filter_1 = 8
+c_kernel_1 = [1, 128]
+filter_2 = 16
+c_kernel_3 = [1, 32]
+
+parameters_map_type = "convolutional"
+hidden_space_dimension_list = [32, 128, 512]
+lora_rank = 16
+use_spectral_norm = false
+use_activation_in_sampling = true
+
+use_h_in_decoder = false
+upsample_mode = "nearest"
+
+print_var = false
+
+# Note that, with Q = 32 virtual electrodes, the shallowest latent space has
+# filter_1 * Q * T = 256000 elements per trial (with the defaults).
+[hveegnet.pooling]
+pooling_type_1 = "identity"
+pooling_type_2 = "default"
+pooling_factor_1 = 1
+pooling_factor_2 = 10

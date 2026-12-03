@@ -1,0 +1,41 @@
+% Shared TikZ helpers for the channel-map figures.
+\definecolor{realcol}{RGB}{38,120,90}    % real electrodes / positions
+\definecolor{virtcol}{RGB}{105,85,190}   % virtual electrodes
+\definecolor{attcol}{RGB}{222,140,25}    % attention weights
+\definecolor{sigcol}{RGB}{180,80,45}     % signal content
+\definecolor{nullcol}{RGB}{140,80,60}    % null logit / coverage
+\definecolor{lrncol}{RGB}{55,105,165}    % learned weights W_Q, W_K
+\newcommand{\cs}{0.26}                   % cell size (cm)
+% \mat{name}{top-left (x,y)}{cols}{rows}{colour}{pattern}
+% pattern: 0 flat, 1 smooth band, 2 pseudo-random, 3 sharp band, 4 identity
+\newcommand{\mat}[6]{%
+  \begin{scope}[shift={#2}]
+    \foreach \i in {1,...,#3}{\foreach \j in {1,...,#4}{%
+      \ifcase#6
+        \pgfmathsetmacro{\v}{28}%
+      \or
+        \pgfmathsetmacro{\v}{12+70*exp(-5*(((\i-1)/max(#3-1,1))-((\j-1)/max(#4-1,1)))^2)}%
+      \or
+        \pgfmathsetmacro{\v}{12+mod(37*\i+61*\j*\j+13*\i*\j,55)}%
+      \or
+        \pgfmathsetmacro{\v}{6+90*exp(-16*(((\i-1)/max(#3-1,1))-((\j-1)/max(#4-1,1)))^2)}%
+      \else
+        \pgfmathsetmacro{\v}{ifthenelse(\i==\j,85,3)}%
+      \fi
+      \fill[#5!\v!white] ({(\i-1)*\cs},{-\j*\cs}) rectangle ++(\cs,\cs);
+    }}
+    \draw[step=\cs, black!35, very thin] (0,{-#4*\cs}) grid ({#3*\cs},0);
+    \draw[black!75] (0,{-#4*\cs}) rectangle ({#3*\cs},0);
+    \coordinate (#1-nw) at (0,0);
+    \coordinate (#1-se) at ({#3*\cs},{-#4*\cs});
+  \end{scope}
+  \node[fit=(#1-nw)(#1-se), inner sep=0pt] (#1) {};
+}
+% label under a matrix: \mlab{name}{bold label}{small text}
+\newcommand{\mlab}[3]{\node[below=2pt of #1, align=center, font=\footnotesize] {#2\\[-1pt]{\scriptsize\color{black!65}#3}};}
+% highlight row j / column i of a matrix
+\newcommand{\hlrow}[3]{\draw[red!75!black, thick] ($(#1-nw)+(0,{-(#2-1)*\cs})$) rectangle ($(#1-nw)+({#3*\cs},{-#2*\cs})$);}
+\newcommand{\hlcol}[3]{\draw[red!75!black, thick] ($(#1-nw)+({(#2-1)*\cs},0)$) rectangle ($(#1-nw)+({#2*\cs},{-#3*\cs})$);}
+\newcommand{\hlcell}[3]{\draw[red!75!black, thick] ($(#1-nw)+({(#2-1)*\cs},{-(#3-1)*\cs})$) rectangle ++(\cs,-\cs);}
+% same as \mlab, but placed at the baseline of another matrix (for shorter matrices)
+\newcommand{\mlabat}[4]{\node[below=2pt, align=center, font=\footnotesize] at (#1.south |- #2.south) {#3\\[-1pt]{\scriptsize\color{black!65}#4}};}

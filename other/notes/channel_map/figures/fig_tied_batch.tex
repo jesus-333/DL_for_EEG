@@ -1,0 +1,32 @@
+% Why the zero columns cannot simply be dropped in a batch: two trials with different masks.
+% Trial 1: channels 5-6 absent. Trial 2: channel 3 absent. HQ = 8, C = 6.
+\begin{tikzpicture}[>=Stealth, font=\footnotesize]
+  % ======== the batch, as one tensor (B, HQ, C) ========
+  \node[anchor=west, font=\small\bfseries] at (0,0.75) {Batch $(B, HQ, C)$};
+  \zmat{A1}{(0,0)}{6}{8}{attcol}{5,6}{0}
+  \zmat{A2}{(2.6,0)}{6}{8}{attcol}{3}{0}
+  \node[below=2pt of A1, align=center] {$\tilde A^{(1)}$\\[-1pt]{\scriptsize\color{black!65}$M^{(1)}=(1,1,1,1,0,0)$}};
+  \node[below=2pt of A2, align=center] {$\tilde A^{(2)}$\\[-1pt]{\scriptsize\color{black!65}$M^{(2)}=(1,1,0,1,1,1)$}};
+
+  % ======== option 1: drop the zero columns (does not work) ========
+  \draw[->, red!70!black] (2.08,-3.0) -- node[right, font=\scriptsize, align=left]{drop the\\zero columns} (2.08,-3.9);
+  \zmat{R1}{(0.26,-4.1)}{4}{8}{attcol}{0}{0}
+  \zmat{R2}{(2.6,-4.1)}{5}{8}{attcol}{0}{0}
+  \node[below=2pt of R1, font=\scriptsize] {$8\times4$};
+  \node[below=2pt of R2, font=\scriptsize] {$8\times5$};
+  \node[anchor=north, align=center, font=\scriptsize, text=red!70!black] at (2.08,-6.7)
+    {different shapes: they cannot be stacked\\in one tensor (one loop over the trials)};
+
+  % ======== option 2: append diag(1 - M) (what the code does) ========
+  \draw[->, realcol!80!black] (4.4,-1.0) -- node[above, font=\scriptsize]{append} node[below, font=\scriptsize]{$\operatorname{diag}(\mathbf 1-M)$} (5.9,-1.0);
+  \node[anchor=west, font=\small\bfseries] at (6.2,0.75) {Augmented batch $(B, HQ+C, C)$};
+  \zmat{B1}{(6.2,0)}{6}{8}{attcol}{5,6}{0}
+  \zmat{D1}{(6.2,-2.34)}{6}{6}{white}{0}{0}
+  \onecell{D1}{5}{5}
+  \onecell{D1}{6}{6}
+  \zmat{B2}{(8.2,0)}{6}{8}{attcol}{3}{0}
+  \zmat{D2}{(8.2,-2.34)}{6}{6}{white}{0}{0}
+  \onecell{D2}{3}{3}
+  \node[anchor=north, align=center, font=\footnotesize] at (8.0,-4.1)
+    {same shape for every trial, every column non-zero\\[-1pt]{\scriptsize\color{black!65}$\Rightarrow$ one batched call of \texttt{torch.linalg.lstsq} (also on GPU)}};
+\end{tikzpicture}

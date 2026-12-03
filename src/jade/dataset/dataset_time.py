@@ -144,51 +144,159 @@ def _to_bool(value) -> bool :
 
 class EEG_Dataset(Dataset):
 
-    def __init__(self, data, labels, ch_list, normalize : int = -1, fs : float = 1):
+    def __init__(self, data, labels, ch_list, normalize : int = -1, fs : float = 1, lazy_load : bool = False):
         """
         PyTorch dataset wrapping EEG trials in the format channels x time samples.
 
         Parameters
         ----------
-        data : numpy.ndarray
+        data : numpy.ndarray or str or os.PathLike
             The EEG data used for the dataset. Must have shape ``[Trials x 1 x channels x time samples]``.
             Note that for EEG data the depth dimension (the second axis) has value 1 (it is required by the Conv2d layers).
+            It can also be the path to a ``.npy`` file with an array of that shape (see ``lazy_load``).
         labels : numpy.ndarray
             The integer class labels, one per trial (shape ``[Trials]``).
         ch_list : list of str or None
             The channel names, used by the plot methods to resolve a channel passed by name.
         normalize : int, default -1
             Normalization scheme applied at construction time. ``-1`` none, ``1`` min-max over the whole dataset, ``2`` per-trial per-channel, ``3`` per-trial.
+            It must be ``-1`` when ``lazy_load`` is True, because the normalizations work on the whole array in memory.
         fs : float, default 1
             The sampling frequency (in Hz) of the signal. It is stored as ``self.fs`` and used by the plot methods (both to convert samples into ms and to label the frequency axis).
             The default ``1`` means a normalized frequency: each sample is treated as 1 ms and the frequency axis is labeled as normalized.
+        lazy_load : bool, default False
+            If False the whole array is loaded in memory (and converted to a ``torch`` tensor) at construction time.
+            If True the data stay on disk and each trial is read only when it is requested by :meth:`__getitem__`, so datasets larger than the RAM can be used.
+            In this case ``data`` must be the path to a ``.npy`` file, or a :class:`numpy.memmap` obtained with ``numpy.load(path, mmap_mode = 'r')``.
+            The file is memory-mapped in read-only mode, i.e. it is never modified by the dataset.
+            Note that, with lazy loading, ``self.data`` is a :class:`numpy.memmap` and not a ``torch`` tensor (its ``shape`` attribute works in the same way).
         """
 
-        if len(data.shape) != 4 or data.shape[1] != 1 :
-            raise ValueError(f"The input shape of data must be [Trials x 1 x channels x time samples]. Current shape {data.shape}")
+        # %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+        # Load the data (fully in memory or memory-mapped)
 
-        # Transform data in torch array
-        self.data   = torch.from_numpy(data).float()
+        self.lazy_load = lazy_load
+
+        if self.lazy_load :
+            # The normalizations modify the whole array in place, which is not possible on a read-only file on disk.
+            if normalize != -1 :
+                raise ValueError(f"normalize must be -1 when lazy_load is True (got {normalize}). Normalize the data in the script that creates the .npy file, or load the data in memory.")
+
+            # Keep only the path: the array is (re)opened from it, so every DataLoader worker gets its own memory map (see __getstate__).
+            self.data_path = self._get_path_for_lazy_load(data)
+            self.data      = np.load(self.data_path, mmap_mode = 'r')
+        else :
+            # A path is accepted also without lazy loading: in this case the whole file is read in memory.
+            if isinstance(data, (str, os.PathLike)) : data = np.load(data)
+            self.data_path = None
+
+        # Check the shape (read from the file header with lazy loading, so nothing is loaded in memory)
+        data_shape = self.data.shape if self.lazy_load else data.shape
+        if len(data_shape) != 4 or data_shape[1] != 1 :
+            raise ValueError(f"The input shape of data must be [Trials x 1 x channels x time samples]. Current shape {data_shape}")
+
+        # Transform data in torch array (only when they are loaded in memory)
+        if not self.lazy_load : self.data = torch.from_numpy(data).float()
         self.labels = torch.from_numpy(labels).long()
+
+        if len(self.labels) != self.data.shape[0] :
+            raise ValueError(f"The number of labels ({len(self.labels)}) must be equal to the number of trials ({self.data.shape[0]}).")
 
         self.ch_list = ch_list
 
         # Sampling frequency (in Hz). Kept as an attribute so the plot methods do not need it passed again.
         self.fs = fs
 
+        # %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
         # (OPTIONAL) Normalize
+
         if normalize == 1:
             self.minmax_normalize_all_dataset(-1, 1)
         elif normalize == 2:
             self. normalize_trial_by_trial_channel_by_channel(-1, 1)
         elif normalize == 3:
             self. normalize_trial_by_trial(-1, 1)
-            
+
     def __getitem__(self, idx : int) :
+        if self.lazy_load :
+            # Read the trial from disk. np.array makes a writable in-memory copy (torch.from_numpy does not accept the read-only memory map).
+            return torch.from_numpy(np.array(self.data[idx], dtype = np.float32)), self.labels[idx]
         return self.data[idx], self.labels[idx]
-    
+
     def __len__(self) -> int :
         return len(self.labels)
+
+    # %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+    # Lazy loading helper methods
+
+    @staticmethod
+    def _get_path_for_lazy_load(data) -> str :
+        """
+        Get the path of the ``.npy`` file to memory-map when ``lazy_load`` is True.
+
+        Parameters
+        ----------
+        data : str or os.PathLike or numpy.memmap
+            The path to the ``.npy`` file, or a memory map opened with ``numpy.load(path, mmap_mode = ...)``.
+
+        Returns
+        -------
+        str
+            The path of the ``.npy`` file.
+        """
+
+        if isinstance(data, (str, os.PathLike)) :
+            data_path = os.fspath(data)
+        elif isinstance(data, np.memmap) and data.filename is not None :
+            # Reopen the same file (in read-only mode) instead of using the memory map received, whose mode may allow writing.
+            data_path = data.filename
+        else :
+            raise TypeError(f"With lazy_load = True, data must be the path to a .npy file or a numpy.memmap obtained with numpy.load(path, mmap_mode = 'r'). Got {type(data)}. To use an array already in memory set lazy_load = False.")
+
+        if not os.path.isfile(data_path) :
+            raise FileNotFoundError(f"The file {data_path} does not exist.")
+
+        return data_path
+
+    def __getstate__(self) -> dict :
+        """
+        Return the state used to pickle the dataset (e.g. when it is sent to the workers of a DataLoader with ``num_workers > 0``).
+
+        With lazy loading the memory map is removed from the state, otherwise pickling it would copy the whole array.
+        It is reopened from ``self.data_path`` by :meth:`__setstate__`.
+        """
+
+        state = self.__dict__.copy()
+        if state.get('lazy_load', False) : state['data'] = None
+        return state
+
+    def __setstate__(self, state : dict) :
+        """
+        Restore the dataset from a pickled state, reopening the memory map when lazy loading is used.
+        """
+
+        self.__dict__.update(state)
+        if self.__dict__.get('lazy_load', False) : self.data = np.load(self.data_path, mmap_mode = 'r')
+
+    def _get_signal(self, idx_sample : int, idx_ch_int : int) -> np.ndarray :
+        """
+        Get a single channel of a single trial as a numpy array, both with and without lazy loading.
+
+        Parameters
+        ----------
+        idx_sample : int
+            The index of the trial.
+        idx_ch_int : int
+            The integer index of the channel.
+
+        Returns
+        -------
+        numpy.ndarray
+            The signal, with shape ``[time samples]``.
+        """
+
+        if self.lazy_load : return np.array(self.data[idx_sample, 0, idx_ch_int], dtype = np.float32)
+        return self.data[idx_sample, 0, idx_ch_int].detach().cpu().numpy()
 
     # %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
@@ -407,7 +515,7 @@ class EEG_Dataset(Dataset):
         """
 
         # Extract the signal (self.data has shape [Trials x 1 x channels x time samples]) and build the time axis in ms.
-        signal = self.data[idx_sample, 0, idx_ch_int].detach().cpu().numpy()
+        signal = self._get_signal(idx_sample, idx_ch_int)
         time_axis = np.arange(signal.shape[0]) / self.fs
 
         if plot_config['time_in_ms'] :
@@ -449,7 +557,7 @@ class EEG_Dataset(Dataset):
         """
 
         # Extract the signal and estimate its power spectral density.
-        signal = self.data[idx_sample, 0, idx_ch_int].detach().cpu().numpy()
+        signal = self._get_signal(idx_sample, idx_ch_int)
         freqs, psd = compute_frequency_spectrum(signal, fs = self.fs, freq_config = freq_config)
 
         # Draw the spectrum.

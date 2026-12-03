@@ -1,0 +1,69 @@
+% Matrix pipeline of the position-only encoder map with the learned score (Section 3.5).
+\begin{tikzpicture}[>=Stealth, font=\footnotesize]
+  % ---- geometric branch ----
+  \node[anchor=south west, font=\small\bfseries] at (0,0.25) {Geometric branch};
+  \mat{U}{(0,-0.6)}{3}{5}{virtcol}{0}
+  \node at (1.05,-1.25) {$\cdot$};
+  \mat{PT}{(1.3,-0.86)}{6}{3}{realcol}{0}
+  \node at (3.15,-1.25) {$=$};
+  \mat{COS}{(3.4,-0.6)}{6}{5}{virtcol}{1}
+  \mat{SG}{(6.0,-0.6)}{6}{5}{virtcol}{3}
+  \draw[->] (COS.east) -- node[above]{$\times\,\kappa_q$} (SG.west);
+  \mlab{U}{$U$}{$Q\times3$}
+  \mlabat{PT}{U}{$P^{\top}$}{$3\times C$}
+  \mlab{COS}{$UP^{\top}$}{cosines}
+  \mlab{SG}{$S^{\mathrm{geo}}$}{$\operatorname{diag}(\kappa)\,UP^{\top}$}
+  % ---- learned branch ----
+  \node[anchor=south west, font=\small\bfseries] at (0,-3.15) {Learned branch};
+  \mat{PU}{(0,-3.4)}{4}{5}{virtcol}{0}
+  \node at (1.3,-4.05) {$\cdot$};
+  \mat{WQ}{(1.55,-3.53)}{3}{4}{lrncol}{2}
+  \node at (2.55,-4.05) {$=$};
+  \mat{QV}{(2.8,-3.4)}{3}{5}{virtcol}{2}
+  \mlab{PU}{$\Phi(U)$}{$Q\times d_\varphi$}
+  \mlabat{WQ}{PU}{$W_Q^{\top}$}{$d_\varphi\times d$}
+  \mlab{QV}{$\mathbf Q_{\mathrm v}$}{$Q\times d$}
+  \mat{PP}{(0,-5.75)}{4}{6}{realcol}{0}
+  \node at (1.3,-6.53) {$\cdot$};
+  \mat{WK}{(1.55,-6.01)}{3}{4}{lrncol}{2}
+  \node at (2.55,-6.53) {$=$};
+  \mat{KP}{(2.8,-5.75)}{3}{6}{realcol}{2}
+  \mlab{PP}{$\Phi(P)$}{$C\times d_\varphi$}
+  \mlabat{WK}{PP}{$W_K^{\top}$}{$d_\varphi\times d$}
+  \mlab{KP}{$\mathbf K_{\mathrm{pos}}$}{$C\times d$}
+  \mat{SL}{(5.0,-4.6)}{6}{5}{lrncol}{2}
+  \mlab{SL}{$S^{\mathrm{lrn}}$}{$\mathbf Q_{\mathrm v}\mathbf K_{\mathrm{pos}}^{\top}/\sqrt d$}
+  \draw[->, rounded corners] (QV.east) -- ++(0.6,0) |- ($(SL.west)+(0,0.3)$);
+  \draw[->, rounded corners] (KP.east) -- ++(0.6,0) |- ($(SL.west)+(0,-0.3)$);
+  % ---- sum and softmax ----
+  \node[draw, circle, inner sep=1pt, font=\small] (plus) at (8.25,-2.6) {$+$};
+  \mat{S}{(8.75,-1.95)}{6}{5}{virtcol}{3}
+  \draw[->, rounded corners] (SG.east) -| (plus.north);
+  \draw[->, rounded corners] (SL.east) -| (plus.south);
+  \draw[->] (plus.east) -- (S.west);
+  \mlab{S}{$S$}{$Q\times C$}
+  \mat{SB}{(8.75,-4.75)}{6}{5}{virtcol}{3}
+  \mat{B}{(10.31,-4.75)}{1}{5}{nullcol}{0}
+  \node[fit=(SB)(B), inner sep=0pt] (SBB) {};
+  \draw[->] ($(S.south)+(0,-0.7)$) -- node[right, font=\scriptsize]{$+\,b_q$} ($(SB.north)$);
+  \mlab{SBB}{$[\,S\mid b\,]$}{$Q\times(C+1)$}
+  \mat{AG}{(8.75,-7.55)}{6}{5}{attcol}{3}
+  \mat{G}{(10.31,-7.55)}{1}{5}{nullcol}{0}
+  \node[fit=(AG)(G), inner sep=0pt] (AGG) {};
+  \draw[->] ($(SBB.south)+(0,-0.7)$) -- node[right, align=left, font=\scriptsize]{mask $M$\\row softmax} (AGG.north);
+  \node[below=2pt of AGG, font=\footnotesize] {$[\,A\mid\gamma\,]$};
+  % ---- mixing ----
+  \mat{A}{(0,-9.9)}{6}{5}{attcol}{3}
+  \node at (1.85,-10.55) {$\cdot$};
+  \mat{X}{(2.15,-9.77)}{10}{6}{black}{2}
+  \node at (5.0,-10.55) {$=$};
+  \mat{Y}{(5.3,-9.9)}{10}{5}{virtcol}{2}
+  \mat{GAM}{(10.31,-9.9)}{1}{5}{nullcol}{0}
+  \hlrow{A}{2}{6} \hlcol{X}{4}{6} \hlcell{Y}{4}{2}
+  \mlab{A}{$A$}{$Q\times C$}
+  \mlab{X}{$X$}{$C\times T$}
+  \mlab{Y}{$Y=AX$}{$Q\times T$}
+  \mlab{GAM}{$\gamma$}{missing coverage}
+  \draw[->, rounded corners] (AG.west) -- ++(-0.4,0) |- ($(A.north)+(0,0.4)$) node[pos=0.75, above, font=\scriptsize]{keep the $C$ real columns} -- (A.north);
+  \draw[->] ($(G.south)+(0,-0.6)$) -- (GAM.north);
+\end{tikzpicture}

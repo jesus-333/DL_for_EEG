@@ -1,0 +1,23 @@
+% Coverage gap gamma of a virtual electrode with a single real electrode at angle theta,
+% gamma = 1 / (1 + exp(kappa (cos theta - cos theta_c))), with b = kappa cos(theta_c), theta_c = 45 deg.
+% kappa = 1 / sigma^2 (sigma in radians): sigma = 10, 20, 40 deg -> kappa = 32.83, 8.21, 2.05.
+\begin{tikzpicture}[>=Stealth, font=\footnotesize, x=0.08cm, y=4cm]
+  % axes
+  \draw[->] (0,0) -- (96,0) node[right] {$\theta$ [$^\circ$]};
+  \draw[->] (0,0) -- (0,1.12) node[above] {$\gamma_q$};
+  \foreach \t in {0,15,...,90} \draw (\t,0) -- (\t,-0.02) node[below] {\t};
+  \foreach \g in {0,0.5,1} \draw (0,\g) -- (-1.5,\g) node[left] {\g};
+  % theta_c and gamma = 0.5
+  \draw[dashed, black!45] (45,0) -- (45,1.02) node[above, font=\scriptsize, text=black!70] {$\theta_c=45^\circ$};
+  \draw[dashed, black!45] (0,0.5) -- (90,0.5);
+  % curves
+  \draw[thick, attcol,  domain=0:90, samples=91] plot (\x, {1/(1+exp(2.052*(cos(\x)-cos(45))))});
+  \draw[thick, virtcol, domain=0:90, samples=91] plot (\x, {1/(1+exp(8.207*(cos(\x)-cos(45))))});
+  \draw[thick, realcol, domain=0:90, samples=91] plot (\x, {1/(1+exp(32.83*(cos(\x)-cos(45))))});
+  % legend
+  \begin{scope}[shift={(100,0.85)}]
+    \draw[thick, realcol]  (0,0)     -- (6,0)     node[right, text=black] {$\sigma=10^\circ$ ($\kappa\approx32.8$, $b\approx23.2$)};
+    \draw[thick, virtcol] (0,-0.13) -- (6,-0.13) node[right, text=black] {$\sigma=20^\circ$ ($\kappa\approx8.2$, $b\approx5.8$)};
+    \draw[thick, attcol]  (0,-0.26) -- (6,-0.26) node[right, text=black] {$\sigma=40^\circ$ ($\kappa\approx2.1$, $b\approx1.5$)};
+  \end{scope}
+\end{tikzpicture}

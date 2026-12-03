@@ -1,0 +1,42 @@
+% Matrix pipeline of the position-only channel map (Q = 5, C = 6, T = 10 shown).
+\begin{tikzpicture}[>=Stealth, font=\footnotesize]
+  % ---- row 1: scores ----
+  \mat{U}{(0,0)}{3}{5}{virtcol}{0}
+  \node at (1.05,-0.65) {$\cdot$};
+  \mat{PT}{(1.3,-0.26)}{6}{3}{realcol}{0}
+  \node at (3.15,-0.65) {$=$};
+  \mat{COS}{(3.4,0)}{6}{5}{virtcol}{1}
+  \mat{S}{(6.3,0)}{6}{5}{virtcol}{3}
+  \mat{SB}{(9.2,0)}{6}{5}{virtcol}{3}
+  \mat{B}{(10.76,0)}{1}{5}{nullcol}{0}
+  \draw[->] (COS.east) -- node[above]{$\times\,\kappa_q$} node[below, font=\scriptsize]{row $q$} (S.west);
+  \draw[->] (S.east) -- node[above]{$+\,b_q$} (SB.west);
+  \mlab{U}{$U$}{$Q\times3$, virtual}
+  \mlabat{PT}{U}{$P^{\top}$}{$3\times C$, real}
+  \mlab{COS}{$UP^{\top}$}{cosines $\langle u_q,p_c\rangle$}
+  \mlab{S}{$S=\operatorname{diag}(\kappa)\,UP^{\top}$}{logits, $Q\times C$}
+  \node[fit=(SB)(B), inner sep=0pt] (SBB) {};
+  \mlab{SBB}{$[\,S \mid b\,]$}{$Q\times(C+1)$}
+  % ---- row 2: softmax ----
+  \mat{AG}{(9.2,-3.4)}{6}{5}{attcol}{3}
+  \mat{G}{(10.76,-3.4)}{1}{5}{nullcol}{0}
+  \node[fit=(AG)(G), inner sep=0pt] (AGG) {};
+  \draw[->] ($(SBB.south)+(0,-0.85)$) -- node[left, align=right, font=\scriptsize]{mask $M$ (absent $c$: $s_{qc}\to-\infty$)\\softmax along each row} (AGG.north);
+  \node[right=2pt of AGG, align=left, font=\scriptsize] {each row\\sums to 1};
+  \node[below=2pt of AGG, font=\footnotesize] {$[\,A \mid \gamma\,]$};
+  % ---- row 3: mixing ----
+  \mat{A}{(0,-6.2)}{6}{5}{attcol}{3}
+  \node at (1.85,-6.85) {$\cdot$};
+  \mat{X}{(2.15,-6.07)}{10}{6}{black}{2}
+  \node at (5.0,-6.85) {$=$};
+  \mat{Y}{(5.3,-6.2)}{10}{5}{virtcol}{2}
+  \mat{GAM}{(10.76,-6.2)}{1}{5}{nullcol}{0}
+  \hlrow{A}{2}{6} \hlcol{X}{4}{6} \hlcell{Y}{4}{2}
+  \mlab{A}{$A$}{$Q\times C$}
+  \mlab{X}{$X$}{$C\times T$, signal}
+  \mlab{Y}{$Y=AX$}{$Q\times T$, virtual signal}
+  \mlab{GAM}{$\gamma$}{coverage}
+  \draw[->, rounded corners] (AG.west) -- ++(-0.4,0) |- ($(A.north)+(0,0.45)$) node[pos=0.75, above, font=\scriptsize]{keep the $C$ real columns} -- (A.north);
+  \draw[->] ($(G.south)+(0,-0.65)$) -- (GAM.north);
+  \node[anchor=north west, font=\footnotesize] at (0,-8.75) {$Y_{q,t}=\sum_{c} A_{qc}X_{c,t}$ \quad (the same $A$ at every time sample $t$)};
+\end{tikzpicture}

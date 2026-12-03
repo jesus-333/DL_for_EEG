@@ -19,6 +19,15 @@ from torch import nn
 # Internal imports
 from jade.config.model import get_model_config
 from jade.model.EEGNet import EEGNet, EEGNet_Classifier
+from jade.model.EEGConformer import EEGConformer, EEGConformer_Classifier
+from jade.model.ShallowFBCSPNet import ShallowFBCSPNet, ShallowFBCSPNet_Classifier
+from jade.model.Deep4Net import Deep4Net, Deep4Net_Classifier
+from jade.model.TIDNet import TIDNet, TIDNet_Classifier
+from jade.model.vEEGNet import vEEGNet
+from jade.model.hvEEGNet import hvEEGNet
+from jade.model.braindecode_pooling_extension import braindecode_pooling_wrapper
+from jade.model.acm import acm_encoder, acm_decoder, get_acm_layers
+from jade.model.hvEEGNet_V2 import hvEEGNet_V2
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 # Public API
@@ -26,6 +35,21 @@ from jade.model.EEGNet import EEGNet, EEGNet_Classifier
 __all__ = [
     "EEGNet",
     "EEGNet_Classifier",
+    "EEGConformer",
+    "EEGConformer_Classifier",
+    "ShallowFBCSPNet",
+    "ShallowFBCSPNet_Classifier",
+    "Deep4Net",
+    "Deep4Net_Classifier",
+    "TIDNet",
+    "TIDNet_Classifier",
+    "vEEGNet",
+    "hvEEGNet",
+    "hvEEGNet_V2",
+    "braindecode_pooling_wrapper",
+    "acm_encoder",
+    "acm_decoder",
+    "get_acm_layers",
     "MODEL_REGISTRY",
     "get_model",
 ]
@@ -36,9 +60,33 @@ __all__ = [
 # Maps lowercase string aliases -> model class.
 # Every model class takes a single model config argument, so the factory can build any of them uniformly.
 MODEL_REGISTRY = {
-    "eegnet"            : EEGNet,
-    "eegnet_classifier" : EEGNet_Classifier,
-    "eegnetclassifier"  : EEGNet_Classifier,
+    "eegnet"                     : EEGNet,
+    "eegnet_classifier"          : EEGNet_Classifier,
+    "eegnetclassifier"           : EEGNet_Classifier,
+    "eegconformer"               : EEGConformer,
+    "eegconformer_classifier"    : EEGConformer_Classifier,
+    "eegconformerclassifier"     : EEGConformer_Classifier,
+    "shallowfbcspnet"            : ShallowFBCSPNet,
+    "shallowfbcspnet_classifier" : ShallowFBCSPNet_Classifier,
+    "shallowfbcspnetclassifier"  : ShallowFBCSPNet_Classifier,
+    "deep4net"                   : Deep4Net,
+    "deep4net_classifier"        : Deep4Net_Classifier,
+    "deep4netclassifier"         : Deep4Net_Classifier,
+    "tidnet"                     : TIDNet,
+    "tidnet_classifier"          : TIDNet_Classifier,
+    "tidnetclassifier"           : TIDNet_Classifier,
+    # vEEGNet is a variational autoencoder: the classification branch of the original paper is not implemented, so it has no *_classifier alias.
+    # Those two names are deliberately left unknown (instead of pointing here) so they stay available for the classifier variant, and so asking for one today fails with a clear error instead of silently building a generative model.
+    "veegnet"                    : vEEGNet,
+    "vae_eegnet"                 : vEEGNet,
+    "hveegnet"                   : hvEEGNet,
+    "hierarchical_veegnet"       : hvEEGNet,
+    # Experimental (task = 'experimental'): its forward needs the electrode positions, so it is trained by an ad-hoc script.
+    "hveegnet_v2"                : hvEEGNet_V2,
+    "hveegnet_acm"               : hvEEGNet_V2,
+    "braindecode_wrapper"        : braindecode_pooling_wrapper,
+    "braindecode"                : braindecode_pooling_wrapper,
+    "braindecode_pooling"        : braindecode_pooling_wrapper,
 }
 
 

@@ -1,0 +1,39 @@
+% Attention of one virtual electrode (FC5) on the 22 real electrodes of BCI IV 2a.
+\input{figures/fig_single_channel_data}
+\begin{tikzpicture}[x=2.9cm, y=2.9cm, >=Stealth, font=\footnotesize]
+  % head outline (radius 1 = 90 deg from Cz)
+  \draw[gray!70, thick] (0,0) circle (1.12);
+  \draw[gray!70, thick] (-0.1,1.11) -- (0,1.24) -- (0.1,1.11);
+  \draw[gray!70, thick] (-1.12,0.12) arc[start angle=90, end angle=270, radius=0.12];
+  \draw[gray!70, thick] (1.12,0.12) arc[start angle=90, end angle=-90, radius=0.12];
+  % virtual electrodes not in the montage
+  \foreach \x/\y in \virtlist { \draw[virtcol!60] (\x-0.025,\y-0.025) rectangle (\x+0.025,\y+0.025); }
+  % attention links
+  \foreach \x/\y/\w in \linklist { \draw[attcol, line width=\w pt] (\tx,\ty) -- (\x,\y); }
+  % real electrodes, coloured by weight
+  \foreach \x/\y/\n/\a in \montlist {
+    \draw[black!70, fill=attcol!\a!white] (\x,\y) circle (0.055);
+    \node[font=\tiny, below=0.5pt] at (\x,\y-0.05) {\n};
+  }
+  % target virtual electrode
+  \fill[virtcol, draw=black] ($(\tx,\ty)+(-0.045,-0.045)$) rectangle ($(\tx,\ty)+(0.045,0.045)$);
+  \node[above left=0pt, text=virtcol, font=\footnotesize\bfseries] at ($(\tx,\ty)+(-0.03,0.03)$) {$u_q$ (FC5)};
+  % legend
+  \draw[black!70, fill=white] (-1.05,-1.30) circle (0.04) node[right=4pt, black] {real electrode $p_c$ (colour $\propto A_{qc}$)};
+  \draw[virtcol!60] (-1.075,-1.475) rectangle (-1.025,-1.425) node[right=4pt, black, yshift=-1.3pt] {virtual electrode $u_{q'}$};
+
+  % bar chart
+  \begin{scope}[shift={(1.55,0.85)}]
+    \node[anchor=west, font=\small\bfseries] at (0,0.22) {Weights of virtual FC5};
+    \foreach \i/\n/\a in \barlist {
+      \node[anchor=east] at (0.25,-0.2*\i) {\n};
+      \fill[attcol] (0.3,-0.2*\i-0.06) rectangle ++(2.6*\a,0.12);
+      \node[anchor=west] at (0.32+2.6*\a,-0.2*\i) {\a};
+    }
+    \node[anchor=east] at (0.25,-1.25) {null};
+    \fill[gray] (0.3,-1.31) rectangle ++(0.01,0.12);
+    \node[anchor=west] at (0.34,-1.25) {$\gamma_q=\gammaval$};
+    \node[anchor=west, align=left] at (0,-1.65) {$\sum_c A_{qc}=1-\gamma_q$\\[1pt]effective neighbours $\approx\neff$};
+    \node[anchor=west, align=left, text=black!70] at (0,-2.1) {$\kappa_q=8$ ($\sigma_q\approx20^\circ$), $b_q=2$};
+  \end{scope}
+\end{tikzpicture}

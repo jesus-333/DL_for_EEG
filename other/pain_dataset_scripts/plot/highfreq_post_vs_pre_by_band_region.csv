@@ -1,0 +1,25 @@
+group,band,post/pre %int1,post/pre %int4
+frontopolar,1-4,-8.21,102.72
+frontopolar,4-8,3.11,137.84
+frontopolar,8-13,-8.78,2.38
+frontopolar,13-30,-8.65,0.56
+frontopolar,30-45,-3.64,5.61
+frontopolar,55-95,-2.57,4.7
+frontopolar,105-145,-7.1,1.08
+frontopolar,155-245,-1.57,0.67
+temporal,1-4,9.33,73.86
+temporal,4-8,12.95,63.66
+temporal,8-13,-1.68,0.28
+temporal,13-30,-4.66,6.15
+temporal,30-45,-6.36,-0.0
+temporal,55-95,-5.13,-1.35
+temporal,105-145,-4.57,-3.31
+temporal,155-245,-5.79,-4.17
+vertex,1-4,14.15,192.8
+vertex,4-8,17.11,128.0
+vertex,8-13,2.06,17.9
+vertex,13-30,-2.11,1.82
+vertex,30-45,-2.54,0.65
+vertex,55-95,-2.03,4.37
+vertex,105-145,-3.8,-1.62
+vertex,155-245,-3.19,-1.09

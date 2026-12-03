@@ -1,0 +1,363 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{bm}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,positioning,fit,decorations.pathreplacing}
+\usepackage{hyperref}
+\input{figures/macros}
+\input{figures/macros_implementation}
+
+\newtheorem{proposition}{Proposition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Sph}{\mathbb{S}^2}
+\newcommand{\inner}[2]{\langle #1, #2 \rangle}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\softmax}{softmax}
+\DeclareMathOperator{\diag}{diag}
+
+\title{Channel Map: implementation notes}
+\author{}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+This document complements \emph{Channel Map: a position-based virtual
+headset for montage-agnostic EEG models} (\texttt{channel\_map.tex}, called
+``the theory notes'' below). It explains the choices made in the
+implementation (\texttt{src/jade/model/acm.py} and
+\texttt{src/jade/config/model/acm\_cfg.py}) that are not part of the theory
+itself: how the tensors are shaped, how the tied decoder deals with padded
+montages, and how the parameters are initialised. The notation is the one of
+the theory notes; here the batch dimension $B$ is explicit.
+
+% ==========================================================================
+\section{Tensors and calls}\label{sec:tensors}
+
+A single config (\texttt{acm\_config}) describes both layers;
+\texttt{get\_acm\_layers(config)} builds the pair \texttt{(encoder, decoder)}
+and makes them share the module that holds the virtual positions $u_q$.
+Table~\ref{tab:shapes} lists the shapes.
+
+\begin{table}[h]
+  \centering
+  \begin{tabular}{lll}
+    \toprule
+    Object & Shape & Notes \\
+    \midrule
+    input $X$                 & $(B, C, T)$ or $(B, 1, C, T)$ & the usual jade shape is accepted \\
+    real positions $P$        & $(C, 3)$ or $(B, C, 3)$       & one montage for the batch, or one per trial \\
+    mask $M$                  & $(C)$ or $(B, C)$             & \texttt{True} for the channels that exist \\
+    encoder map $A$           & $(B', H, Q, C)$               & $B'=1$ if $P$ and $M$ are shared \\
+    coverage gap $\gamma$     & $(B', H, Q)$                  & zero if there is no null logit \\
+    virtual signal $Y$        & $(B, H, Q, T)$                & heads $=$ depth, \texttt{depth\_first\_layer} $=H$ \\
+    decoder map $B^{(h)}$     & $(B', H, C, Q)$               & separate decoder only \\
+    output $\hat X$           & $(B, 1, C, T)$                & zero on the absent channels \\
+    \bottomrule
+  \end{tabular}
+  \caption{Shapes of the tensors handled by the two layers.}
+  \label{tab:shapes}
+\end{table}
+
+\paragraph{The positions are an input, not a state.} Neither layer stores a
+montage: the positions $P$ (and the mask $M$) are passed at every call,
+\texttt{encoder(x, P, M)} and \texttt{decoder(y\_hat, P, M)}. This is what
+makes the same layers usable on any montage, and on batches that mix
+montages. The map $A$ is therefore recomputed at every call. This is not a
+waste: during training $A$ changes at every step anyway (it depends on the
+trained $\kappa$, $b$, $W_Q$, $W_K$ and, possibly, $u_q$), and computing it
+costs $O(BHQC)$ operations (about $64\times22$ logits per head and trial),
+negligible next to the convolutions of the model that follows.
+
+\paragraph{Same template on both sides.} The virtual positions are looked
+up with the names in the config and \texttt{config.template}. The real ones
+must come from the \emph{same} template: each template is centred on its own
+fitted sphere, so positions from two different templates live in two
+different frames and the cosines $\inner{u_q}{p_c}$ would be meaningless
+(silently: no error is raised). For this reason both layers have a method
+\texttt{get\_channel\_positions(names)} that looks up the real electrodes
+with \texttt{config.template}; it is the recommended way to build $P$ and
+$M$. The module-level function \texttt{get\_channel\_positions(names,
+template)} is still available, but its template must then be chosen by hand.
+
+% ==========================================================================
+\section{Tied decoder on padded montages}\label{sec:tied}
+
+The tied decoder (Section~4.2 of the theory notes) reconstructs the real
+signal with the pseudo-inverse of the stacked encoder map,
+\begin{equation}\label{eq:tied}
+  \hat X = \tilde A^{+}\tilde{\hat Y},
+  \qquad
+  \tilde A^{+} = (\tilde A^{\top}\tilde A)^{-1}\tilde A^{\top},
+  \qquad
+  \tilde A = \begin{bmatrix} A^{(1)}\\ \vdots\\ A^{(H)} \end{bmatrix}\in\R^{HQ\times C},
+\end{equation}
+which is the solution of the least-squares problem
+$\min_{\hat X}\|\tilde A\hat X-\tilde{\hat Y}\|_F^2$. It exists only if
+$\tilde A$ has full column rank, $\rank\tilde A = C$.
+
+\subsection{The problem}
+
+To batch trials with different montages, every trial is zero-padded to the
+largest number of channels and carries a mask (Section~2 of the theory
+notes). The mask sets the logits of the absent channels to $-\infty$, so
+their weights are exactly zero: \emph{the columns of $\tilde A$ that belong
+to padded channels are zero} (Figure~\ref{fig:tied}a). Then:
+\begin{itemize}
+  \item $\tilde A$ has at most rank $C-(\text{number of padded channels})<C$;
+  \item $\tilde A^{\top}\tilde A$ has zero rows and columns, so it is
+        singular and Eq.~\eqref{eq:tied} cannot be used as it is;
+  \item \texttt{torch.linalg.lstsq} has a driver for rank-deficient
+        matrices only on CPU. On GPU the only driver (\texttt{gels})
+        assumes full rank, and on a rank-deficient matrix it returns
+        meaningless values (or NaN). Its gradient is also unstable close
+        to rank deficiency.
+\end{itemize}
+The obvious fix, removing the zero columns, works for one trial but not for
+a batch: different trials have different masks, so they lose different
+columns and end up with matrices of different widths, which cannot be stacked
+into one tensor (Figure~\ref{fig:tied-batch}, left). One would have to loop
+over the trials.
+
+\begin{figure}[t]
+  \centering
+  \input{figures/fig_tied_padding}
+  \caption{Tied decoder on one padded trial ($HQ=8$, $C=6$ of which 4 real
+  and 2 padded, $T=5$). (a) The columns of $\tilde A$ that belong to the
+  padded channels are zero, so $\tilde A^{\top}\tilde A$ is singular.
+  (b) The augmented system: one identity row is appended for every padded
+  channel (in practice all of $\diag(\mathbf 1-M)$ is appended, whose rows
+  are zero for the real channels), with a zero target. Every column is now
+  non-zero, the matrix has full column rank, and the solution is
+  $\hat X_{c,:}=0$ on the padded channels and unchanged on the real ones
+  (Proposition~\ref{prop:augmented}).}
+  \label{fig:tied}
+\end{figure}
+
+\subsection{The fix: an augmented system}
+
+Append to $\tilde A$ the $C\times C$ matrix $\diag(\mathbf 1-M)$, and to the
+target $\tilde{\hat Y}$ a $C\times T$ block of zeros
+(Figure~\ref{fig:tied}b):
+\begin{equation}\label{eq:augmented}
+  \hat X = \arg\min_{Z\in\R^{C\times T}}
+  \left\|
+    \begin{bmatrix} \tilde A \\ \diag(\mathbf 1-M) \end{bmatrix} Z
+    -
+    \begin{bmatrix} \tilde{\hat Y} \\ 0 \end{bmatrix}
+  \right\|_F^2 .
+\end{equation}
+Row $c$ of $\diag(\mathbf 1-M)$ is the $c$-th unit vector if channel $c$ is
+padded, and a row of zeros if it is real. A row of zeros with a zero target
+is the equation $0=0$: it changes nothing. So the only effect is one extra
+equation, $Z_{c,:}=0$, for every padded channel.
+
+\begin{proposition}\label{prop:augmented}
+  Let $\mathcal R=\{c: M_c=1\}$ be the real channels, $\mathcal P$ the
+  padded ones, and $\tilde A_{\mathcal R}$ the columns of $\tilde A$ in
+  $\mathcal R$. If $\rank \tilde A_{\mathcal R}=|\mathcal R|$, the
+  augmented matrix has full column rank and the solution of
+  Eq.~\eqref{eq:augmented} is
+  \begin{equation}
+    \hat X_{\mathcal R,:} = \tilde A_{\mathcal R}^{+}\tilde{\hat Y},
+    \qquad
+    \hat X_{\mathcal P,:} = 0,
+  \end{equation}
+  i.e.\ exactly the tied decoder of the real channels alone, with zeros on
+  the padded ones.
+\end{proposition}
+
+\begin{proof}
+  The columns of $\tilde A$ in $\mathcal P$ are zero, so
+  $\tilde A Z = \tilde A_{\mathcal R} Z_{\mathcal R,:}$, and the objective
+  splits into two terms that depend on disjoint unknowns:
+  \begin{equation}
+    \|\tilde A_{\mathcal R} Z_{\mathcal R,:}-\tilde{\hat Y}\|_F^2
+    \;+\;
+    \sum_{c\in\mathcal P}\|Z_{c,:}\|^2 .
+  \end{equation}
+  The first is minimised by
+  $Z_{\mathcal R,:}=\tilde A_{\mathcal R}^{+}\tilde{\hat Y}$ (unique since
+  $\tilde A_{\mathcal R}$ has full column rank), the second by
+  $Z_{\mathcal P,:}=0$. For the rank: the columns in $\mathcal R$ are
+  independent by assumption and are zero in the appended block, the columns
+  in $\mathcal P$ are distinct unit vectors in the appended block and zero
+  above it, so all $C$ columns are independent.
+\end{proof}
+
+The condition $\rank\tilde A_{\mathcal R}=|\mathcal R|$ is the one of
+Section~5 of the theory notes, applied to the channels that exist. Note that
+the appended rows do not hide a bad conditioning of the real part: they act
+on different unknowns. For this reason \texttt{tied\_map\_condition\_number}
+computes the condition number on $\tilde A_{\mathcal R}$ only.
+
+\paragraph{Batches.} Every trial is augmented with its own mask, but the
+augmented matrix always has shape $(HQ+C)\times C$
+(Figure~\ref{fig:tied-batch}, right). The whole batch is therefore one tensor
+of shape $(B, HQ+C, C)$ and is solved with a single batched call of
+\texttt{torch.linalg.lstsq}, with the full-rank driver that is also available
+on GPU, and with a well-defined gradient.
+
+\begin{figure}[t]
+  \centering
+  \input{figures/fig_tied_batch}
+  \caption{A batch of two trials with different masks. Left, bottom:
+  removing the zero columns gives matrices of different widths, which
+  cannot be stacked. Right: appending $\diag(\mathbf 1-M)$ keeps the same
+  shape for every trial and makes every column non-zero.}
+  \label{fig:tied-batch}
+\end{figure}
+
+% ==========================================================================
+\section{Initialisation}\label{sec:init}
+
+\subsection{Angles instead of logits}
+
+The concentration $\kappa$ and the null logit $b$ are not independent. The
+largest logit a virtual electrode can receive is $\kappa$ (a real electrode
+at the same position), so the same value of $b$ means ``almost no
+coverage gap'' when $\kappa$ is large and ``strong suppression'' when
+$\kappa$ is small. The config therefore sets both through angles, which
+keep their meaning whatever the other parameter is:
+\begin{itemize}
+  \item the kernel width $\sigma$ (\texttt{initial\_kernel\_width\_deg},
+        default $20^\circ$, about the distance between two neighbouring
+        electrodes of the 10--10 system), with
+        $\kappa=1/\sigma^2$ ($\sigma$ in radians, Proposition~1 of the
+        theory notes). The default gives $\kappa\approx8.2$;
+  \item the coverage angle $\theta_c$ (\texttt{coverage\_angle\_deg},
+        default $45^\circ$), with
+        \begin{equation}
+          b = \kappa\cos\theta_c ,
+        \end{equation}
+        i.e.\ the null logit starts equal to the logit of a real electrode
+        at distance $\theta_c$. The default gives $b\approx5.8$.
+\end{itemize}
+These are only initial values: $\kappa$ and $b$ are trained (each virtual
+electrode has its own).
+
+\paragraph{Meaning of $\theta_c$.} Consider a virtual electrode with a
+single real electrode in its neighbourhood, at angle $\theta$. Then
+\begin{equation}
+  \gamma_q
+  = \frac{e^{b}}{e^{b}+e^{\kappa\cos\theta}}
+  = \frac{1}{1+\exp\!\big(\kappa(\cos\theta-\cos\theta_c)\big)} ,
+\end{equation}
+which is exactly $1/2$ at $\theta=\theta_c$, whatever $\kappa$
+(Figure~\ref{fig:coverage}). The width $\sigma$ only sets how sharp the
+transition is. With more real electrodes in the neighbourhood the
+denominator grows and $\gamma_q$ is smaller, so $\theta_c$ is the angle at
+which an \emph{isolated} electrode is half suppressed.
+Table~\ref{tab:coverage} shows the values on the BCI~IV-2a montage.
+
+\begin{figure}[t]
+  \centering
+  \input{figures/fig_coverage_init}
+  \caption{Initial coverage gap of a virtual electrode with a single real
+  electrode at angle $\theta$, with $b=\kappa\cos\theta_c$ and
+  $\theta_c=45^\circ$, for three kernel widths. All the curves cross
+  $\gamma=1/2$ at $\theta_c$; $\sigma$ sets the sharpness.}
+  \label{fig:coverage}
+\end{figure}
+
+\begin{table}[h]
+  \centering
+  \begin{tabular}{lcc}
+    \toprule
+    Virtual electrode & nearest real electrode & $\gamma_q$ \\
+    \midrule
+    C1  (exists in the montage) & $0^\circ$  & 0.02 \\
+    FC5 & $21^\circ$ & 0.05 \\
+    AF3 & $34^\circ$ & 0.14 \\
+    Fp1 & $48^\circ$ & 0.42 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Initial coverage gap with the default initialisation
+  ($\sigma=20^\circ$, $\theta_c=45^\circ$) on the 22 channels of BCI
+  Competition~IV~2a. With the values of Figure~2 of the theory notes
+  ($\kappa=8$, $b=2$, i.e.\ $\theta_c\approx76^\circ$) Fp1 would get
+  $\gamma_q=0.02$: it would be almost entirely copied from Fz, FC3 and FC1.}
+  \label{tab:coverage}
+\end{table}
+
+\subsection{Heads}
+
+The values above can be given once (shared by every head) or as a list with
+one value per head. If a single width is given, all the heads start at the
+same spatial scale: they do not stay identical (the model that follows has
+different weights for each depth slice), but nothing pushes them towards
+different scales. The option \texttt{kernel\_width\_range\_deg}
+$=[\sigma_{\min},\sigma_{\max}]$ spaces the initial widths geometrically,
+\begin{equation}
+  \sigma^{(h)} = \sigma_{\min}\left(\frac{\sigma_{\max}}{\sigma_{\min}}\right)^{\frac{h-1}{H-1}},
+  \qquad h=1,\dots,H,
+\end{equation}
+(with $H=1$, the geometric mean), e.g.\ $[10^\circ, 40^\circ]$ with $H=3$
+gives $10^\circ$, $20^\circ$, $40^\circ$. The coverage angle $\theta_c$ is
+the same for every head unless a list is given, so $b^{(h)}=\kappa^{(h)}\cos\theta_c$
+follows the width of each head.
+
+\paragraph{Decoder.} The separate decoder has one concentration
+$\kappa'^{(h)}$ per head. By default
+(\texttt{decoder\_initial\_kernel\_width\_deg} unset) head $h$ of the
+decoder starts with the width of head $h$ of the encoder, so the scale at
+which a head reads the scalp is also the scale at which it writes it back.
+
+\subsection{Learned score}
+
+$W_Q$ starts at zero and $W_K$ at random values
+($\mathcal N(0, 1/d_\varphi)$), so the learned term is zero and training
+starts from the geometric kernel (Section~3.5 of the theory notes). Since
+the term is bilinear in $W_Q$ and $W_K$,
+\begin{equation}
+  \frac{\partial S^{\mathrm{lrn}}}{\partial W_K}\propto W_Q = 0
+\end{equation}
+at the first step: only $W_Q$ receives a gradient at first, and $W_K$
+starts moving once $W_Q\neq0$. This is expected, not a bug.
+
+% ==========================================================================
+\section{Other details}
+
+\paragraph{Spherical harmonics without angles.} The positional encoding
+$\varphi$ uses the real spherical harmonics up to degree $L$. They are
+usually written with the polar angle $\vartheta$ and the azimuth $\phi$,
+which is undefined at the poles; its gradient (through
+\texttt{atan2}) is singular there, which matters when the virtual positions
+are trained (Cz is close to the pole). Using
+$x+iy=\sin\vartheta\,e^{i\phi}$ and
+$P_l^m(\cos\vartheta)=\sin^m\!\vartheta\;Q_l^m(\cos\vartheta)$, where
+$Q_l^m$ is a polynomial (it satisfies the same three-term recurrence as
+$P_l^m$), every harmonic becomes a polynomial of the Cartesian coordinates:
+\begin{equation}
+  Y_l^m \propto Q_l^{|m|}(z)\cdot
+  \begin{cases}
+    \operatorname{Re}(x+iy)^{m}       & m>0,\\
+    1                                 & m=0,\\
+    \operatorname{Im}(x+iy)^{|m|}     & m<0,
+  \end{cases}
+\end{equation}
+which is smooth everywhere on the sphere.
+
+\paragraph{Template.} The default template is MNE \texttt{colin27\_1005}
+(it needs \texttt{mne}\,$\geq$\,1.13), which replaces
+\texttt{standard\_1005} (deprecated, to be removed in MNE~1.14); the
+positions are the same. Any MNE built-in montage can be used: the sphere is
+fitted to whatever template is chosen.
+
+% ==========================================================================
+\section{Open points}\label{sec:open}
+
+\begin{itemize}
+  \item The coverage gap $\gamma$ is computed but not yet passed to the
+        model as an extra input.
+  \item The signal-dependent map (Section~6 of the theory notes) is not
+        implemented.
+\end{itemize}
+
+\end{document}

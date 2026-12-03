@@ -22,13 +22,13 @@ from torch import nn
 def get_activation(activation_name : str) -> nn.Module:
     """
     Receive a string and return the relative activation function in PyTorch.
-    Currently supported activation functions are: relu, elu, selu and gelu. The function is not case sensitive.
+    Currently supported activation functions are: relu, leaky_relu, elu, selu and gelu. The function is not case sensitive.
 
 
     Parameters
     ----------
     activation_name : str
-        String with the name of the activation function. Supported activation functions are: relu, elu, selu and gelu. The function is not case sensitive.
+        String with the name of the activation function. Supported activation functions are: relu, leaky_relu, elu, selu and gelu. The function is not case sensitive.
 
 
     Returns
@@ -39,6 +39,8 @@ def get_activation(activation_name : str) -> nn.Module:
 
     if activation_name.lower() == 'relu':
         return nn.ReLU()
+    elif activation_name.lower() == 'leaky_relu':
+        return nn.LeakyReLU()
     elif activation_name.lower() == 'elu':
         return nn.ELU()
     elif activation_name.lower() == 'selu':
@@ -46,8 +48,72 @@ def get_activation(activation_name : str) -> nn.Module:
     elif activation_name.lower() == 'gelu':
         return nn.GELU()
     else:
-        error_message = 'The activation must have one of the following string: relu, elu, selu, gelu'
+        error_message = 'The activation must have one of the following string: relu, leaky_relu, elu, selu, gelu'
         raise ValueError(error_message)
+
+class square(nn.Module) :
+    """
+    Element-wise squaring, used as a nonlinearity by the Schirrmeister 2017 convolutional networks.
+
+    In :class:`~jade.model.ShallowFBCSPNet.ShallowFBCSPNet` it is applied before the pooling stage: together with the :class:`safe_log` that follows the pooling it turns the mean of the squared samples into a log-variance feature, the quantity the FBCSP pipeline the model is inspired by classifies.
+    """
+
+    def forward(self, x : torch.Tensor) -> torch.Tensor :
+        return x * x
+
+
+class safe_log(nn.Module) :
+    """
+    Element-wise logarithm clamped away from zero, used as a nonlinearity by the Schirrmeister 2017 convolutional networks.
+
+    In :class:`~jade.model.ShallowFBCSPNet.ShallowFBCSPNet` it is applied after the pooling stage. Its input is an average of squared values, so it is non negative and the logarithm would diverge on an exact zero: the clamping keeps the gradient finite.
+
+    Parameters
+    ----------
+    eps : float, default 1e-6
+        Lower bound the input is clamped to before the logarithm.
+    """
+
+    def __init__(self, eps : float = 1e-6) :
+        super().__init__()
+
+        self.eps = eps
+
+    def forward(self, x : torch.Tensor) -> torch.Tensor :
+        return torch.log(torch.clamp(x, min = self.eps))
+
+
+def get_nonlinearity(nonlin_name : str) -> nn.Module :
+    """
+    Receive a string and return the relative nonlinearity in PyTorch.
+
+    Superset of :func:`get_activation`: on top of the standard activations it also knows the two nonlinearities of the Schirrmeister 2017 convolutional networks (``square`` and ``safe_log``, see :class:`square` and :class:`safe_log`) and the no-op ``identity``.
+    Any other name is delegated to :func:`get_activation`, which raizes ``ValueError`` if it does not know it either. The function is not case sensitive.
+
+
+    Parameters
+    ----------
+    nonlin_name : str
+        String with the name of the nonlinearity. On top of the activations of :func:`get_activation` it accepts: square, safe_log and identity. The function is not case sensitive.
+
+
+    Returns
+    -------
+    nonlin_module : nn.Module
+        Nonlinearity corresponding to the input string.
+    """
+
+    nonlin_name = nonlin_name.lower()
+
+    if nonlin_name == 'square' :
+        return square()
+    elif nonlin_name == 'safe_log' :
+        return safe_log()
+    elif nonlin_name == 'identity' :
+        return nn.Identity()
+    else :
+        # Every other name is a standard activation.
+        return get_activation(nonlin_name)
 
 def get_dropout(prob_dropout: float, use_droput_2d : bool) -> nn.Module :
     """
@@ -166,6 +232,54 @@ def count_trainable_parameters(torch_module : nn.Module) -> int:
     """
     n_parameters = sum(p.numel() for p in torch_module.parameters() if p.requires_grad)
     return n_parameters
+
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+# Generic modules
+
+class lora_linear(nn.Module) :
+    """
+    Low-rank replacement of a :class:`torch.nn.Linear` layer, built on the idea behind LoRA (Hu et al., 2021).
+
+    The ``out_features x in_features`` weight matrix is factorized as the product of two matrices of rank ``rank``, i.e. the input is first projected down to ``rank`` features and then back up to ``out_features``.
+    With ``rank << min(in_features, out_features)`` the number of weights drops from ``in_features * out_features`` to ``rank * (in_features + out_features)``.
+    Note that, contrary to the original LoRA, there is no frozen full-rank layer: this module *is* the layer.
+    The output is scaled by ``alpha / rank``, and there is no bias.
+
+    It is used by the vector latent mappings of :class:`~jade.model.hvEEGNet.hvEEGNet`, where the input (a flattened feature map) can have hundreds of thousands of elements.
+
+    Parameters
+    ----------
+    in_features : int
+        Number of input features.
+    out_features : int
+        Number of output features.
+    rank : int
+        Rank of the factorization.
+    alpha : float, optional
+        Scaling numerator. A non-positive value (the default, -1) means ``alpha = rank``, i.e. no scaling.
+    use_spectral_norm : bool, optional
+        If True apply :func:`torch.nn.utils.parametrizations.spectral_norm` to the two factors, by default False.
+    """
+
+    def __init__(self, in_features : int, out_features : int, rank : int, alpha : float = -1, use_spectral_norm : bool = False) :
+        super().__init__()
+
+        down_projection = nn.Linear(in_features, rank, bias = False)
+        up_projection   = nn.Linear(rank, out_features, bias = False)
+
+        if use_spectral_norm :
+            down_projection = nn.utils.parametrizations.spectral_norm(down_projection)
+            up_projection   = nn.utils.parametrizations.spectral_norm(up_projection)
+
+        # The names of the original implementation (lora_a = down projection, lora_b = up projection).
+        self.lora_a = down_projection
+        self.lora_b = up_projection
+
+        self.rank  = rank
+        self.alpha = alpha if alpha > 0 else rank
+
+    def forward(self, x : torch.Tensor) -> torch.Tensor :
+        return (self.alpha / self.rank) * self.lora_b(self.lora_a(x))
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 # Function for aEEGNet

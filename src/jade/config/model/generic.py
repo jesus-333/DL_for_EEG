@@ -17,9 +17,19 @@ from __future__ import annotations
 
 # Specific imports
 from dataclasses import dataclass
+from typing import ClassVar
 
 # Internal imports
 from jade.config.generic import generic_config
+
+# - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+# Module constants
+
+# Families of training objective a model can declare through its ``task`` class attribute.
+# - 'classification': the forward returns class scores, trained by jade.training.classifier.
+# - 'generative'    : the forward returns a reconstruction and the parameters of the latent distribution(s), trained by jade.training.vae.
+# - 'experimental'  : the model needs an ad-hoc training procedure, not available in jade.training.
+MODEL_TASKS = ("classification", "generative", "experimental")
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 # Model config base class
@@ -35,7 +45,19 @@ class model_config(generic_config) :
         Discriminator with the name of the concrete model (e.g. ``'eegnet_classifier'``).
         Concrete subclasses validate (and normalize) this value in their ``__post_init__``.
         It is also the key used by :func:`~jade.model.get_model` to select the model class through the ``MODEL_REGISTRY``.
+
+    Attributes
+    ----------
+    task : str
+        The family of training objective the model is meant for, one of ``MODEL_TASKS``: ``'classification'`` (the default), ``'generative'`` or ``'experimental'``.
+        A concrete config overrides it when the model is not a classifier, e.g. :class:`~jade.config.model.vEEGNet_cfg.vEEGNet_config`.
+        ``'experimental'`` labels a model that fits neither family and needs an ad-hoc training procedure that is not (yet) part of :mod:`jade.training` (e.g. :class:`~jade.config.model.hvEEGNet_V2_cfg.hvEEGNet_V2_config`, whose forward needs the electrode positions). Such a model can be built and (de)serialized like any other, but the training functions of the package refuse it.
+        It is used by :func:`~jade.training.support_training.cross_check_config` to reject a model paired with a loss that cannot consume its output.
     """
+
+    # Note that this is a ClassVar, so dataclasses ignores it: it is not a field, it never appears in to_dict/from_dict nor in a serialized config file, and it cannot be set per instance.
+    # This is deliberate: the training objective is a property of the model class, not a parameter the user tunes.
+    task : ClassVar[str] = "classification"
 
     name : str = ""
 
