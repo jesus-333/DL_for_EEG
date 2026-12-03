@@ -45,7 +45,7 @@ extra = [
 	"wandb",
 ]
 dataset = [
-	"mne",
+	"mne>=1.13", # colin27_1005 (the default template of the Attention-Channel Map) was introduced in 1.13
 	"moabb"
 ]
 braindecode = [

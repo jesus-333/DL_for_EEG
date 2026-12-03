@@ -36,3 +36,7 @@ hatchling build && pip install -e .
     - Save synthetic data in a `.npy` file and create an `EEG_Dataset` with `lazy_load = True` (from the path and from a `numpy.memmap`)
     - Check that it returns exactly the same trials and labels of the dataset loaded in memory
     - Check that pickling does not copy the data, a `DataLoader` with several workers, a `ConcatDataset` of lazy datasets, the plot methods and the guards
+- [`./acm.py`](acm.py) :
+    - Build the Attention-Channel Map encoder/decoder pair (`jade.model.acm.get_acm_layers`) from a single `acm_config`
+    - Check the template sphere fit, the spherical harmonics, and reproduce the encoder-map row of Figure 2 of the channel map notes
+    - Check masking/padding, per-trial montages, multi-head output, learned score, both decoders (separate and tied/pseudo-inverse), gradient flow and the config round-trip

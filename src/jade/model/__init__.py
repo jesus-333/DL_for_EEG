@@ -26,6 +26,7 @@ from jade.model.TIDNet import TIDNet, TIDNet_Classifier
 from jade.model.vEEGNet import vEEGNet
 from jade.model.hvEEGNet import hvEEGNet
 from jade.model.braindecode_pooling_extension import braindecode_pooling_wrapper
+from jade.model.acm import acm_encoder, acm_decoder, get_acm_layers
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 # Public API
@@ -44,6 +45,9 @@ __all__ = [
     "vEEGNet",
     "hvEEGNet",
     "braindecode_pooling_wrapper",
+    "acm_encoder",
+    "acm_decoder",
+    "get_acm_layers",
     "MODEL_REGISTRY",
     "get_model",
 ]
