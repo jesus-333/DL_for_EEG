@@ -31,7 +31,7 @@ Entry point of the `download-dataset-moabb` command.
    |----------|------|--------------------|---------|
    | `--dataset_name` | str | required | moabb dataset name (case-insensitive). |
    | `--subject` | int | default `None` | single subject; `None` → all subjects. |
-   | `--dataset_folder` | str | default `None` | download/look-up folder; `None` → moabb default `~/mne_data/`. |
+   | `--dataset_folder` | str | default `None` | download/look-up folder; `None` → the folder currently in the MNE config (the last `dataset_folder` set by any run; `~/mne_data` if none ever was). Setting it is persistent. |
 
 3. `parser.parse_args()` → `args`, then calls `download_dataset_moabb(args)` (the implementation).
 

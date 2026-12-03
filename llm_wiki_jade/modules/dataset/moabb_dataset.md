@@ -31,7 +31,9 @@ Imports `mne` and `moabb.datasets` on demand. On `ImportError` re-raises a helpf
 ### `_set_download_dir(dataset_folder : str) -> None`
 Points moabb (and the MNE backend it relies on) at a custom download directory, so datasets are both stored into and looked up under `dataset_folder`. Lazily imports `moabb.utils.set_download_dir` (same helpful `ImportError` as `_import_moabb_mne` if the extra is missing), which creates the folder if needed and writes the `MNE_DATA` entry of the MNE config.
 
-**Gotcha (single global setting):** moabb has no download registry of its own — this overrides *the* MNE data path, so only the **last** folder set is consulted. A dataset downloaded into one folder is invisible to a later run pointing at a different one.
+**Gotcha (single, persistent, global setting):** moabb has no download registry of its own — this overrides *the* MNE data path, written in `~/.mne/mne-python.json`, so only the **last** folder set is consulted, by **every later run of any project**, also those with `dataset_folder = None`. A dataset downloaded into one folder is invisible to a later run pointing at a different one. `~` is expanded, environment variables (`$SCRATCH`) are not — write the path explicitly in a TOML.
+
+**Gotcha (per-dataset keys) — handled here.** moabb looks first for `MNE_DATASETS_<SIGN>_PATH` (e.g. `MNE_DATASETS_BNCI_PATH`) and falls back to `MNE_DATA` only if it is missing. moabb < 1.7 wrote those keys automatically (copying `MNE_DATA`) on first access and never removed them, so changing the folder was **silently ignored** for those datasets (seen on the HPC with moabb 1.5.0: `MNE_DATA` moved to scratch, BNCI kept downloading to `~/mne_data`). moabb 1.7 removes them only if they equal the *previous* `MNE_DATA`, which misses the case where `MNE_DATA` was already moved. So, after `set_download_dir`, this function removes **every stored `MNE_DATASETS_*_PATH` key that points elsewhere** (an explicit `dataset_folder` means "everything goes here"; keys equal to the new folder are kept; comparison through `_same_path`, i.e. `expanduser` + `realpath`) and logs a warning listing them. Per-dataset **environment variables** cannot be removed: one pointing elsewhere only triggers a warning.
 
 ---
 
@@ -62,7 +64,7 @@ Download a moabb dataset (all subjects, or a subset).
 |-------|------|---------|---------|
 | `dataset_name` | str | moabb dataset name (case-insensitive), e.g. `"BNCI2014_001"`. | required |
 | `subjects` | int, sequence of int, or None | which subjects to download; `None` → every subject. | `None` |
-| `dataset_folder` | str or None | directory to store/look up the data; `None` → moabb's default (`~/mne_data`). Non-`None` routes through `_set_download_dir` (folder created if needed). | `None` |
+| `dataset_folder` | str or None | directory to store/look up the data; `None` → the folder currently in the MNE config (the last `dataset_folder` set by any run; `~/mne_data` if none ever was). Non-`None` routes through `_set_download_dir` (folder created if needed, persistent). | `None` |
 
 **Returns** the instantiated moabb dataset object (a `moabb.datasets.base.BaseDataset`), already pointing at the downloaded files and ready for `get_data`.
 

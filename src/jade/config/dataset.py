@@ -70,7 +70,8 @@ class dataset_config(generic_config) :
         :func:`~jade.dataset.moabb_dataset.get_dataset` builds both splits from a single partition of the pooled trials, so they are always complementary; the seed only fixes *which* trials land in each split, making that partition reproducible across runs.
         It is kept a concrete int (not ``None``, default 42) so the split is reproducible out of the box - set it to a different value to draw a different (still reproducible) split.
     dataset_folder : str or None, default None
-        Directory where the dataset is downloaded and looked up. ``None`` means moabb's own default location (``~/mne_data``).
+        Directory where the dataset is downloaded and looked up. ``None`` means the folder currently in the MNE config (``~/.mne/mne-python.json``), i.e. the last ``dataset_folder`` set by any run (``~/mne_data`` if none was ever set): the setting is persistent and global.
+        ``~`` is expanded, environment variables are not (write the path explicitly).
         Forwarded to :func:`~jade.dataset.moabb_dataset.download_dataset`; note that moabb treats this as a single global setting (only the last folder set is consulted).
     """
 

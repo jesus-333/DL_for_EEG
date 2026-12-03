@@ -50,7 +50,7 @@ Pre-download one of the [datasets provided by moabb](https://moabb.neurotechx.co
 |----------|------|---------|---------|
 | `--dataset_name` | str | required | moabb dataset name (case-insensitive), e.g. `BNCI2014_001`. |
 | `--subject` | int | `None` | Single subject to download; `None` → all subjects. |
-| `--dataset_folder` | str | `None` | Where to store the data; `None` → moabb default (`~/mne_data/`). Single global setting — see the gotcha in [`moabb_dataset.md`](../dataset/moabb_dataset.md). |
+| `--dataset_folder` | str | `None` | Where to store the data; `None` → the folder currently in the MNE config (the last `dataset_folder` set by any run; `~/mne_data` if none ever was). Single, persistent, global setting — see the gotcha in [`moabb_dataset.md`](../dataset/moabb_dataset.md). |
 
 ```bash
 # all subjects, default folder
