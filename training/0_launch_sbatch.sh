@@ -30,15 +30,16 @@ lr_scheduler="exponential_lr" # If empty, no lr scheduler will be used. Options 
 wandb_config_name="wandb" # If empty, no wandb will be used. Otherwise, specify the name of the wandb config file to use (without the .toml extension). The config file must be located in ./training/config/starting_config/train/
 
 # Slurm
-partition="hopper" # l40s, hopper, gpu
+partition="gpu" # l40s, hopper, gpu
 qos="normal" # besteffort, iris-hopper, normal
-mem="6G"
-time="18:30:00"
+mem="15G"
+time="03:00:00"
 output="./training/logs/${model_name}/%j_std_%x.txt"
 error="./training/logs/${model_name}/%j_err_%x.txt"
 
 # Job name (modify as needed)
 job_name="${model_name}_${seed}"
+job_name="${model_name}_${seed}_d2a"
 
 # Script that will be launched with sbatch. Selected based on the model name.
 # If you write a custom launch script, you can change this variable.
