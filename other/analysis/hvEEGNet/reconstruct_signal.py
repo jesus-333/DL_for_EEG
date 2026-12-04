@@ -5,7 +5,7 @@ The settings are read from the folder created by 0_prepare_config.py for the run
 The data are loaded and scaled exactly as in ./training/hvEEGNet/train_hvEEGNet.py and ./training/hvEEGNet_V2/train_hvEEGNet_V2.py (same dataset, same scale factor and same train/validation split, recreated with the seed of the run).
 The model type is read from the name in model.toml. For hvEEGNet_V2 the electrode positions of the channels are taken from the template of the channel map ([acm] section), as in training.
 Channels absent from the template are not seen nor reconstructed by hvEEGNet_V2 (output = 0): they are excluded from the loss of the whole trial and cannot be selected for the plot.
-Note that hvEEGNet_V2 runs are trained on a single dataset by this script : with several datasets, pass the dataset.toml of the dataset to inspect (the split of each source is seeded independently, so it is the same).
+For a hvEEGNet_V2 run on several datasets (multi-dataset dataset.toml, see ./training/hvEEGNet_V2/multi_dataset_config.py), --idx_dataset selects the dataset (index in the file). Its scale_factor in the file, if any, replaces --scale_factor.
 The reconstruction error is computed with the reconstruction term used during training (the [loss] section of training.toml, e.g. SoftDTW or SoftDTW divergence), for the selected channel and for the whole trial.
 
 Every argument is optional. If an argument is not passed, the value in the "Default settings" section is used, so the script can also be launched without arguments after editing that section.
@@ -44,6 +44,9 @@ default_n_reconstructions = 5
 # In this case a single reconstruction is computed and default_n_reconstructions is ignored.
 default_use_mean = False
 
+# Dataset of a multi-dataset run (index inside the [[datasets]] list). Ignored for a classic dataset.toml.
+default_idx_dataset = 0
+
 # Same values used by train_hvEEGNet.py
 default_scale_factor          = 1e6
 default_percentage_validation = 0.1
@@ -72,7 +75,8 @@ parser.add_argument('--idx_trial'            , type = int  , default = default_i
 parser.add_argument('--channel'              , type = str  , default = default_channel              , help = 'Channel to plot, as name (e.g. C3) or as index (e.g. 7).')
 parser.add_argument('--n_reconstructions'    , type = int  , default = default_n_reconstructions    , help = 'Number of (stochastic) reconstructions. If > 1, the mean and the std are plotted.')
 parser.add_argument('--use_mean'             , action = argparse.BooleanOptionalAction, default = default_use_mean, help = 'Use the mean of the latent distributions instead of sampling them (deterministic reconstruction). If set, --n_reconstructions is ignored.')
-parser.add_argument('--scale_factor'         , type = float, default = default_scale_factor         , help = 'Factor multiplied to the EEG data after loading. Must be the same used during training.')
+parser.add_argument('--idx_dataset'          , type = int  , default = default_idx_dataset          , help = 'Index of the dataset for a multi-dataset run (hvEEGNet_V2). Ignored for a classic dataset.toml.')
+parser.add_argument('--scale_factor'         , type = float, default = default_scale_factor         , help = 'Factor multiplied to the EEG data after loading. Must be the same used during training. For a multi-dataset run, the scale_factor of the dataset in the file (if any) is used instead.')
 parser.add_argument('--percentage_validation', type = float, default = default_percentage_validation, help = 'Fraction of the training set used for validation. Must be the same used during training.')
 args = parser.parse_args()
 
@@ -82,6 +86,7 @@ args = parser.parse_args()
 import matplotlib.pyplot as plt
 import numpy as np
 import os
+import sys
 import toml
 import torch
 
@@ -101,7 +106,16 @@ training_config_dict = toml.load(os.path.join(args.path_run_config, 'training.to
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 # Load data (same steps of train_hvEEGNet.py)
 
-dataset_config_obj = dataset_config.from_dict(dataset_config_dict)
+if 'datasets' in dataset_config_dict :
+    # Multi-dataset run (hvEEGNet_V2). The helper lives with the hvEEGNet_V2 training scripts.
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'training', 'hvEEGNet_V2'))
+    import multi_dataset_config
+    dataset_entry_list = multi_dataset_config.expand_dataset_config_dict(dataset_config_dict, default_scale_factor = args.scale_factor)
+    if not 0 <= args.idx_dataset < len(dataset_entry_list) : raise ValueError(f"idx_dataset must be in [0, {len(dataset_entry_list) - 1}]. Current value : {args.idx_dataset}")
+    dataset_config_obj, args.scale_factor = dataset_entry_list[args.idx_dataset]
+    print(f"Dataset {args.idx_dataset} of {len(dataset_entry_list)} : {dataset_config_obj.dataset_name} (scale factor {args.scale_factor})")
+else :
+    dataset_config_obj = dataset_config.from_dict(dataset_config_dict)
 eeg_dataset_train, eeg_dataset_test = moabb_dataset.get_dataset(dataset_config_obj)
 
 eeg_dataset_train.data *= args.scale_factor

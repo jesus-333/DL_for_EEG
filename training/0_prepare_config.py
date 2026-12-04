@@ -4,6 +4,8 @@ Prepare the config files for the training run.
 It should receive the path to the following config files:
 - dataset config.
     - filter config (optional), nested inside dataset config
+    - the dataset config can also be a multi-dataset config ([common] + [[datasets]] list, used by hvEEGNet_V2, see ./hvEEGNet_V2/multi_dataset_config.py).
+      In this case every dataset is checked, the filter config is used for the datasets without their own filter, and the file is saved with every entry complete.
 - model config (with eventual nested config, e.g. pooling for EEGNet)
 - training config
     - loss config (required), nested inside training config
@@ -126,17 +128,34 @@ def read_toml_config(path_toml_file : str, required : bool) -> dict :
 # Get the dataset config and the filter config (if provided) and nest the filter config inside the dataset config.
 dataset_config_dict = read_toml_config(args.path_dataset_config, required = True)
 filter_config_dict  = read_toml_config(args.path_filter_config, required = False)
-dataset_config_dict['filter'] = filter_config_dict
-
-# Check config
-dataset_config_obj = jade_cfg.dataset_config.from_dict(dataset_config_dict)
-
-# Save the config to the output folder
 path_dataset_config_output = os.path.join(args.path_output_folder, 'dataset.toml')
-dataset_config_obj.to_toml(path_dataset_config_output)
-print("%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%")
-print(f'Dataset config OK\nSaved to : {path_dataset_config_output}')
-print(dataset_config_obj)
+
+if 'datasets' in dataset_config_dict :
+    # Multi-dataset config (hvEEGNet_V2). The helper lives with the hvEEGNet_V2 training scripts (outside jade).
+    import sys
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'hvEEGNet_V2'))
+    import multi_dataset_config
+
+    # Check config (every dataset). The scale factors not given in the file stay unset (the training script uses its --scale_factor argument).
+    dataset_entry_list = multi_dataset_config.expand_dataset_config_dict(dataset_config_dict, default_filter = filter_config_dict)
+
+    # Save the config to the output folder, with every entry complete
+    with open(path_dataset_config_output, 'w', encoding = 'utf-8') as file_handler :
+        toml.dump(multi_dataset_config.to_multi_dataset_dict(dataset_entry_list), file_handler)
+    print("%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%")
+    print(f'Dataset config OK ({len(dataset_entry_list)} datasets)\nSaved to : {path_dataset_config_output}')
+    for dataset_config_obj, scale_factor in dataset_entry_list : print(f"{dataset_config_obj}\nscale_factor = {scale_factor}")
+else :
+    dataset_config_dict['filter'] = filter_config_dict
+
+    # Check config
+    dataset_config_obj = jade_cfg.dataset_config.from_dict(dataset_config_dict)
+
+    # Save the config to the output folder
+    dataset_config_obj.to_toml(path_dataset_config_output)
+    print("%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%")
+    print(f'Dataset config OK\nSaved to : {path_dataset_config_output}')
+    print(dataset_config_obj)
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 # Model config

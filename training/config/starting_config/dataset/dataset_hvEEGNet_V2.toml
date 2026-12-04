@@ -1,0 +1,54 @@
+# Configuaration file with a list of dataset configs
+# =====================================================================
+# Multi-dataset configuration for hvEEGNet V2 (training/hvEEGNet_V2/train_hvEEGNet_V2.py)
+# =====================================================================
+# Format (see training/hvEEGNet_V2/multi_dataset_config.py):
+# - [common]     : keys shared by every dataset (optional).
+# - [[datasets]] : one entry per dataset. Each entry is merged with [common] (the entry wins) and must give a valid dataset config
+#                  (same keys of ./dataset.toml). A `filter` given in an entry replaces the whole common filter.
+# - scale_factor : the only extra key (in [common] or in an entry). Factor multiplied to the data of the dataset after loading.
+#                  If not set, the --scale_factor argument of the training script is used (default 1e6, volt -> microvolt).
+#
+# Constraint: all the datasets must have the same number of time samples, i.e. the same (moabb interval length) x (sampling frequency).
+# The trial window is the moabb `interval` of each dataset (not configurable here). 4 s windows: BNCI2014_001 [2, 6], Schirrmeister2017 [0, 4],
+# Weibo2014 [3, 7], Lee2019_MI [0, 4], Wu2020 [0, 4]. With resample_freq = 250 they all give 1000 samples, the size of the hvEEGNet paper
+# (the temporal kernels and pooling of hvEEGNet are designed for 250 Hz).
+#
+# Units: MNE (and so moabb) stores the EEG in volt, so the same scale_factor should fit every dataset. The training script prints the std
+# of each dataset after the scaling and warns if they differ by more than a factor 10 (a dataset in another unit).
+#
+# Channels absent from the template of the channel map ([acm] template of the model config) are masked (not used), with a warning.
+
+[common]
+# Everything at 250 Hz (BNCI2014_001 is already at 250 Hz, Schirrmeister2017 is at 500 Hz)
+resample = true
+resample_freq = 250.0
+
+# No normalization (as in the hvEEGNet paper)
+normalize = -1
+
+# Train/test split given by the dataset sessions (the train/validation split is done by the training script)
+use_original_split = true
+split_train_test = 0.5
+seed = 42
+
+# Volt -> microvolt
+scale_factor = 1e6
+
+# BCI Competition IV 2a (22 channels, 250 Hz). Same data of the hvEEGNet run.
+# The data are already band-pass filtered 0.5-100 Hz by the dataset authors, so no filter.
+[[datasets]]
+dataset_name = "BNCI2014_001"
+subjects = [1]
+
+# High-Gamma Dataset (128 channels, 500 Hz). Raw recordings, so the same 0.5-100 Hz band of BNCI2014_001 is applied.
+# Note that it is a large download (several GB per subject).
+[[datasets]]
+dataset_name = "Schirrmeister2017"
+subjects = [1]
+
+[datasets.filter]
+filter_type = "bandpass"
+l_freq = 0.5
+h_freq = 100.0
+method = "iir"

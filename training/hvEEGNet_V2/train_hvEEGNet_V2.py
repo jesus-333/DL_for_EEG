@@ -2,8 +2,10 @@
 Train hvEEGNet V2 (hvEEGNet + Attention-Channel Map) on one or more moabb datasets.
 
 With a single dataset config the run is directly comparable with ``training/hvEEGNet/train_hvEEGNet.py`` (same data handling, same training config).
-With several dataset configs the datasets are concatenated (see :class:`multi_montage_dataset.multi_montage_dataset`): their trials are zero-padded to the largest montage and carry their electrode positions and channel mask.
-All the datasets must have the same number of time samples (same sampling frequency and trial length).
+With several datasets the datasets are concatenated (see :class:`multi_montage_dataset.multi_montage_dataset`): their trials are zero-padded to the largest montage and carry their electrode positions and channel mask.
+Several datasets are given with a multi-dataset config file (a [common] section and a list of [[datasets]], see ``multi_dataset_config.py``) and/or with several paths. A classic dataset config file is a list with one dataset.
+All the datasets must have the same number of time samples (same sampling frequency and trial length, i.e. the moabb interval of the dataset times the frequency).
+Each dataset can have its own ``scale_factor`` (default: the ``--scale_factor`` argument). After the scaling the std of each dataset is printed, with a warning when the datasets look like they are in different units.
 
 hvEEGNet V2 is experimental, so it is not trained by jade.training but by the cycle in ``training_cycle.py`` (same training config, masked ELBO).
 
@@ -20,10 +22,10 @@ print("\nStarting training script...")
 import argparse
 
 parser = argparse.ArgumentParser(description = 'Train hvEEGNet V2 (hvEEGNet + Attention-Channel Map) on one or more datasets.')
-parser.add_argument('--path_dataset_config'   , type = str  , nargs = '+', default = None, help = 'Path(s) to the dataset toml config file(s). One path trains on a single dataset; several paths train on the concatenation of the datasets (they must have the same number of time samples). If not provided, the default path (see default settings section) will be used.')
+parser.add_argument('--path_dataset_config'   , type = str  , nargs = '+', default = None, help = 'Path(s) to the dataset toml config file(s), classic (one dataset) or multi-dataset ([[datasets]] list, see multi_dataset_config.py). All the datasets of all the files are concatenated (they must have the same number of time samples). If not provided, the default path (see default settings section) will be used.')
 parser.add_argument('--path_model_config'     , type = str  , default = None, help = 'Path to the model toml config file (hvEEGNet_V2_config). If not provided, the default path (see default settings section) will be used.')
 parser.add_argument('--path_training_config'  , type = str  , default = None, help = 'Path to the training toml config file. The [loss] section must be an elbo config. If not provided, the default path (see default settings section) will be used.')
-parser.add_argument('--scale_factor'          , type = float, default = 1e6 , help = 'Factor multiplied to the EEG data after loading. The default (1e6) converts the data from volt (the unit of MNE / moabb) to microvolt, as in the original hvEEGNet code. Use 1 to keep the data unchanged.')
+parser.add_argument('--scale_factor'          , type = float, default = 1e6 , help = 'Factor multiplied to the EEG data after loading, for the datasets that do not set their own scale_factor in the config file. The default (1e6) converts the data from volt (the unit of MNE / moabb) to microvolt, as in the original hvEEGNet code. Use 1 to keep the data unchanged.')
 parser.add_argument('--percentage_validation' , type = float, default = 0.1 , help = 'Fraction of the training set of each dataset used for validation (0.1 in the hvEEGNet paper). If 0, the test set is used as validation set.')
 
 args = parser.parse_args()
@@ -33,18 +35,20 @@ args = parser.parse_args()
 
 # Full module imports
 import types
+import warnings
 
 # External libraries
 import toml
 import torch
 
 # Internal libraries
-from jade.config import dataset_config, hvEEGNet_V2_config, training_config
+from jade.config import hvEEGNet_V2_config, training_config
 from jade.dataset import moabb_dataset
 from jade.model import hvEEGNet_V2
 from jade.training import logging_utils, wandb_utils
 
 # Local imports (same folder)
+from multi_dataset_config import load_dataset_config_file
 from multi_montage_dataset import multi_montage_dataset
 import training_cycle
 
@@ -77,15 +81,22 @@ if not 0 <= args.percentage_validation < 1 :
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 # Datasets
 
+# Every file can hold one dataset (classic config) or several (multi-dataset config). Each dataset comes with its own scale factor.
+dataset_entry_list = []
+for path_config_dataset in path_config_dataset_list :
+    dataset_entry_list += [(config, scale_factor, path_config_dataset) for config, scale_factor in load_dataset_config_file(path_config_dataset, default_scale_factor = args.scale_factor)]
+
 # Each dataset is loaded, scaled and split exactly as in the hvEEGNet training script, then the sources are concatenated.
 dataset_config_list = []
 source_names        = []
 channel_names_list  = []
+train_std_list      = []
+scale_factor_list   = []
 train_sources, validation_sources = [], []
 
-for path_config_dataset in path_config_dataset_list :
-    dataset_config_obj = dataset_config.from_dict(toml.load(path_config_dataset))
+for dataset_config_obj, scale_factor, path_config_dataset in dataset_entry_list :
     dataset_config_list.append(dataset_config_obj)
+    scale_factor_list.append(scale_factor)
 
     # A name for the logs: the moabb dataset name, made unique if the same dataset appears twice (e.g. two subject groups).
     source_name = str(dataset_config_obj.dataset_name)
@@ -97,9 +108,10 @@ for path_config_dataset in path_config_dataset_list :
     channel_names_list.append(list(eeg_dataset_train.ch_list))
 
     # Volt -> microvolt (the SoftDTW of hvEEGNet degenerates on data in volt).
-    eeg_dataset_train.data *= args.scale_factor
-    eeg_dataset_test.data  *= args.scale_factor
-    print(f"Data multiplied by {args.scale_factor} (std of the train data : {eeg_dataset_train.data.std().item():.4g})")
+    eeg_dataset_train.data *= scale_factor
+    eeg_dataset_test.data  *= scale_factor
+    train_std_list.append(eeg_dataset_train.data.std().item())
+    print(f"Data multiplied by {scale_factor} (std of the train data : {train_std_list[-1]:.4g})")
     print(f"Data shape (TRAIN) : {tuple(eeg_dataset_train.data.shape)}, (TEST) : {tuple(eeg_dataset_test.data.shape)}")
 
     # Train / validation split of this dataset (reproducible, seeded as in the hvEEGNet script).
@@ -113,6 +125,13 @@ for path_config_dataset in path_config_dataset_list :
 
     train_sources.append(eeg_dataset_train)
     validation_sources.append(eeg_dataset_validation)
+
+# Check of the units. MNE (and so moabb) stores the EEG in volt, but a wrong conversion in a dataset loader would put a dataset on another scale.
+# EEG in microvolt has a std of the order of 1-100 (more with slow drifts or artifacts) : a ratio larger than ~10 between two datasets is suspicious.
+print("\nStd of the train data after scaling :")
+for source_name, train_std in zip(source_names, train_std_list) : print(f"\t{source_name:<20} : {train_std:.4g}")
+if len(train_std_list) > 1 and min(train_std_list) > 0 and max(train_std_list) / min(train_std_list) > 10 :
+    warnings.warn(f"the std of the datasets differ by a factor {max(train_std_list) / min(train_std_list):.3g} after scaling ({dict(zip(source_names, [float(f'{std:.4g}') for std in train_std_list]))}). Check that they are in the same unit (set scale_factor per dataset in the config file if needed).")
 
 # Concatenation (padding + positions + masks). The template must be the one of the model.
 template           = model_config_obj.acm.template
@@ -153,8 +172,8 @@ training_config_object = training_config.from_dict(training_config_dict)
 print(f"\nTraining config:\n{training_config_object}")
 
 if training_config_object.wandb is not None :
-    # The dataset configs are logged as a single entry (one per source), so a multi-dataset run is reproducible too.
-    dataset_config_to_log = types.SimpleNamespace(to_dict = lambda : {name : config.to_dict() for name, config in zip(source_names, dataset_config_list)})
+    # The dataset configs are logged as a single entry (one per source, with its scale factor), so a multi-dataset run is reproducible too.
+    dataset_config_to_log = types.SimpleNamespace(to_dict = lambda : {name : {**config.to_dict(), "scale_factor" : scale_factor} for name, config, scale_factor in zip(source_names, dataset_config_list, scale_factor_list)})
     with wandb_utils.wandb_run(training_config_object, model_config_obj, dataset_config_to_log) as (run, wandb_model_artifact) :
         model, _ = training_cycle.train_model(training_config_object, model, dataset_train, dataset_validation, wandb_model_artifact, source_names = source_names)
 else :
