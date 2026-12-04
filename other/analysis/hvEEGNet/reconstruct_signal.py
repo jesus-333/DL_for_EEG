@@ -1,8 +1,11 @@
 """
-Load the settings and the weights of a hvEEGNet training run and plot the reconstruction of a specific trial and channel.
+Load the settings and the weights of a hvEEGNet or hvEEGNet_V2 training run and plot the reconstruction of a specific trial and channel.
 
 The settings are read from the folder created by 0_prepare_config.py for the run (e.g. ./training/config/training_config/local/hvEEGNet_159692052/), which contains dataset.toml, model.toml and training.toml.
-The data are loaded and scaled exactly as in ./training/hvEEGNet/train_hvEEGNet.py (same dataset, same scale factor and same train/validation split, recreated with the seed of the run).
+The data are loaded and scaled exactly as in ./training/hvEEGNet/train_hvEEGNet.py and ./training/hvEEGNet_V2/train_hvEEGNet_V2.py (same dataset, same scale factor and same train/validation split, recreated with the seed of the run).
+The model type is read from the name in model.toml. For hvEEGNet_V2 the electrode positions of the channels are taken from the template of the channel map ([acm] section), as in training.
+Channels absent from the template are not seen nor reconstructed by hvEEGNet_V2 (output = 0): they are excluded from the loss of the whole trial and cannot be selected for the plot.
+Note that hvEEGNet_V2 runs are trained on a single dataset by this script : with several datasets, pass the dataset.toml of the dataset to inspect (the split of each source is seeded independently, so it is the same).
 The reconstruction error is computed with the reconstruction term used during training (the [loss] section of training.toml, e.g. SoftDTW or SoftDTW divergence), for the selected channel and for the whole trial.
 
 Every argument is optional. If an argument is not passed, the value in the "Default settings" section is used, so the script can also be launched without arguments after editing that section.
@@ -20,6 +23,10 @@ Alberto Zancanaro <alberto.zancanaro@uni.lu>
 
 # Folder with the configs of the training run (created by 0_prepare_config.py)
 default_path_run_config = './training/config/training_config/local/hvEEGNet_495361435'
+default_path_run_config = './training/config/training_config/hpc/hvEEGNet_V2_607600559_d2a'
+
+# /145   hvEEGNet_V2_505404798_d2a/
+# /146   hvEEGNet_V2_607600559_d2a/
 
 # Weights of the trained model. If None, the weights are taken from the folder of the run (the path_to_save_model inside training.toml, e.g. model_weights/hvEEGNet_495361435/) and default_weights_file is used.
 default_path_weights = None
@@ -56,7 +63,7 @@ plot_settings = dict(
 
 import argparse
 
-parser = argparse.ArgumentParser(description = 'Reconstruct a trial and a channel with a trained hvEEGNet.')
+parser = argparse.ArgumentParser(description = 'Reconstruct a trial and a channel with a trained hvEEGNet or hvEEGNet_V2.')
 parser.add_argument('--path_run_config'      , type = str  , default = default_path_run_config      , help = 'Folder with the configs of the training run (dataset.toml, model.toml, training.toml).')
 parser.add_argument('--path_weights'         , type = str  , default = default_path_weights         , help = 'Path to the weights of the model. If not provided, the weights are taken from the path_to_save_model of the training config of the run (see --weights_file).')
 parser.add_argument('--weights_file'         , type = str  , default = default_weights_file         , help = 'Weights file inside the folder of the run (e.g. model_END.pth or model_BEST.pth). Used only if --path_weights is not provided.')
@@ -78,9 +85,10 @@ import os
 import toml
 import torch
 
-from jade.config import dataset_config, elbo_config, hvEEGNet_config
+from jade.config import dataset_config, elbo_config, hvEEGNet_config, hvEEGNet_V2_config
+from jade.config.model.hvEEGNet_V2_cfg import ALLOWED_NAMES as HVEEGNET_V2_NAMES
 from jade.dataset import moabb_dataset
-from jade.model import hvEEGNet
+from jade.model import hvEEGNet, hvEEGNet_V2
 from jade.training.custom_loss_function import support_loss
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -132,15 +140,31 @@ else :
 ch_name = ch_list[idx_ch] if ch_list is not None else str(idx_ch)
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-# Load model (same config updates of train_hvEEGNet.py)
+# Load model (same config updates of the training scripts)
 
-C, T = x.shape[2], x.shape[3]
-model_config_dict["input_size"] = (1, 1, C, T)
-model_config_dict["C"]          = C
-model_config_dict["T"]          = T
-model_config_dict["c_kernel_2"] = (C, 1)
+C, T  = x.shape[2], x.shape[3]
+is_v2 = str(model_config_dict.get("name", "")).lower() in HVEEGNET_V2_NAMES
 
-model = hvEEGNet(hvEEGNet_config.from_dict(model_config_dict))
+if is_v2 :
+    # Only T comes from the data. The geometry of the inner hvEEGNet is derived by the config from the [acm] section.
+    model_config_dict["hveegnet"]["T"] = T
+    model = hvEEGNet_V2(hvEEGNet_V2_config.from_dict(model_config_dict))
+
+    # Positions and mask of the channels, from the template of the channel map (as in multi_montage_dataset)
+    if ch_list is None : raise ValueError("hvEEGNet_V2 needs the channel names of the dataset to get the electrode positions")
+    channel_positions, channel_mask = model.get_channel_positions(ch_list, on_missing = "mask")
+    if not channel_mask[idx_ch] : raise ValueError(f"Channel {ch_name} is not in the template {model.config.acm.template}, so it is not reconstructed by hvEEGNet_V2. Choose another channel.")
+    reconstruction_kwargs = dict(channel_positions = channel_positions.unsqueeze(0), channel_mask = channel_mask.unsqueeze(0))
+else :
+    model_config_dict["input_size"] = (1, 1, C, T)
+    model_config_dict["C"]          = C
+    model_config_dict["T"]          = T
+    model_config_dict["c_kernel_2"] = (C, 1)
+    model = hvEEGNet(hvEEGNet_config.from_dict(model_config_dict))
+
+    channel_mask          = torch.ones(C, dtype = torch.bool)
+    reconstruction_kwargs = dict()
+
 path_weights = args.path_weights if args.path_weights is not None else os.path.join(training_config_dict['path_to_save_model'], args.weights_file)
 print(f"Weights loaded from : {path_weights}")
 model.load_state_dict(torch.load(path_weights, map_location = 'cpu'))
@@ -151,7 +175,7 @@ model.eval()
 
 # With use_mean the reconstruction is deterministic, so one is enough
 if args.use_mean : args.n_reconstructions = 1
-x_r_full = [model.reconstruct(x, use_mean = args.use_mean) for _ in range(args.n_reconstructions)] # Each element is [1 x 1 x C x T]
+x_r_full = [model.reconstruct(x, **reconstruction_kwargs, use_mean = args.use_mean) for _ in range(args.n_reconstructions)] # Each element is [1 x 1 x C x T]
 
 # Reconstruction loss used during training (the [loss] section of the training config, e.g. SoftDTW with the same implementation, gamma and normalize)
 loss_config_obj     = elbo_config.from_dict(training_config_dict['loss'])
@@ -159,9 +183,10 @@ reconstruction_loss = support_loss.get_reconstruction_loss_function(loss_config_
 
 # Loss of each reconstruction, for the selected channel and for the whole trial (all channels, i.e. the reconstruction term of the training loss for this trial)
 # Note that the DTW is computed independently for every channel and then summed, so the value of the channel is its contribution to the value of the trial.
+# Only the existing channels enter the loss of the trial (all of them for hvEEGNet), as in the masked ELBO of hvEEGNet_V2 (equal to the ELBO of hvEEGNet without missing channels).
 with torch.no_grad() :
     loss_channel = np.array([reconstruction_loss(x_r[:, :, idx_ch:idx_ch + 1], x[:, :, idx_ch:idx_ch + 1], loss_config_obj).item() for x_r in x_r_full])
-    loss_trial   = np.array([reconstruction_loss(x_r, x, loss_config_obj).item() for x_r in x_r_full])
+    loss_trial   = np.array([reconstruction_loss(x_r[:, :, channel_mask], x[:, :, channel_mask], loss_config_obj).item() for x_r in x_r_full])
 
 x_r_list = [x_r[0, 0, idx_ch].numpy() for x_r in x_r_full]
 x_r_mean = np.mean(x_r_list, axis = 0)

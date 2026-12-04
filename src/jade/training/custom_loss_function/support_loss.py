@@ -115,6 +115,21 @@ def reconstruction_loss_gaussian_nll(x_reconstructed : torch.Tensor, x : torch.T
 # Oldest version of dtw-loss-functions with the API used by dtw_reconstruction_loss (soft_dtw / block_dtw built from implementation + sdtw_config).
 MIN_DTW_LOSS_FUNCTIONS_VERSION = "1.0.4"
 
+def _version_tuple(version : str) -> tuple :
+    """
+    Convert a version string (e.g. ``"1.0.5"``, ``"1.0.5.post1"``) into a tuple of integers, for comparisons. Only the leading numeric parts are used.
+    """
+    parts = []
+    for part in version.split(".") :
+        digits = ""
+        for character in part :
+            if not character.isdigit() : break
+            digits += character
+        if digits == "" : break
+        parts.append(int(digits))
+
+    return tuple(parts)
+
 class dtw_reconstruction_loss(nn.Module) :
     """
     Reconstruction term based on the SoftDTW (``'soft_dtw'``) or on the block DTW (``'block_dtw'``), i.e. the reconstruction term used to train hvEEGNet.
@@ -155,8 +170,11 @@ class dtw_reconstruction_loss(nn.Module) :
 
             if installed_version is None :
                 raise ImportError(f"the reconstruction term {config.reconstruction_type!r} needs the optional package dtw-loss-functions (>= {MIN_DTW_LOSS_FUNCTIONS_VERSION}). Install it with: pip install \"dtw-loss-functions>={MIN_DTW_LOSS_FUNCTIONS_VERSION}\" (or pip install \"jade[extra]\")") from error
-            else :
+            elif _version_tuple(installed_version) < _version_tuple(MIN_DTW_LOSS_FUNCTIONS_VERSION) :
                 raise ImportError(f"the reconstruction term {config.reconstruction_type!r} needs dtw-loss-functions >= {MIN_DTW_LOSS_FUNCTIONS_VERSION}, but version {installed_version} is installed. Update it with: pip install --upgrade \"dtw-loss-functions>={MIN_DTW_LOSS_FUNCTIONS_VERSION}\"") from error
+            else :
+                # Recent enough, so the import failed for another reason (e.g. a missing or broken dependency of dtw-loss-functions, such as numba or pysdtw)
+                raise ImportError(f"the reconstruction term {config.reconstruction_type!r} needs dtw-loss-functions, which is installed (version {installed_version}) but cannot be imported. Original error: {error!r}") from error
 
         self.soft_dtw_module  = soft_dtw
         self.block_dtw_module = block_dtw
