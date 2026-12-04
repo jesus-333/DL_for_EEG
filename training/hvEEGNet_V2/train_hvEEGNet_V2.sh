@@ -41,6 +41,11 @@ echo "+++++++++++++++++++++++++++++++++++++++++++++++++++"
 echo $CONDA_DEFAULT_ENV
 echo "+++++++++++++++++++++++++++++++++++++++++++++++++++"
 
+# The SoftDTW kernels run through numba. With numba 0.62 and the NVIDIA cuda-bindings installed by torch, the default ctypes bindings of numba
+# read a wrong device number for the active CUDA context (IndexError: list index out of range in numba/cuda/cudadrv/devices.py).
+# Forcing the NVIDIA bindings fixes it (checked on the HPC gpu partition, V100).
+export NUMBA_CUDA_USE_NVIDIA_BINDING=1
+
 # These two lines can be removed if you have already installed jade
 hatchling build
 pip install -e .
