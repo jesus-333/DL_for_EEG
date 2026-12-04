@@ -139,11 +139,14 @@ if 'datasets' in dataset_config_dict :
     # Check config (every dataset). The scale factors not given in the file stay unset (the training script uses its --scale_factor argument).
     dataset_entry_list = multi_dataset_config.expand_dataset_config_dict(dataset_config_dict, default_filter = filter_config_dict)
 
+    # Length of the trials (top-level key, default -1 = crop to the shortest dataset). A negative value is replaced by the actual length by the training script.
+    crop_time_samples = multi_dataset_config.get_crop_time_samples(dataset_config_dict)
+
     # Save the config to the output folder, with every entry complete
     with open(path_dataset_config_output, 'w', encoding = 'utf-8') as file_handler :
-        toml.dump(multi_dataset_config.to_multi_dataset_dict(dataset_entry_list), file_handler)
+        toml.dump(multi_dataset_config.to_multi_dataset_dict(dataset_entry_list, crop_time_samples = crop_time_samples), file_handler)
     print("%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%")
-    print(f'Dataset config OK ({len(dataset_entry_list)} datasets)\nSaved to : {path_dataset_config_output}')
+    print(f'Dataset config OK ({len(dataset_entry_list)} datasets, crop_time_samples = {crop_time_samples})\nSaved to : {path_dataset_config_output}')
     for dataset_config_obj, scale_factor in dataset_entry_list : print(f"{dataset_config_obj}\nscale_factor = {scale_factor}")
 else :
     dataset_config_dict['filter'] = filter_config_dict

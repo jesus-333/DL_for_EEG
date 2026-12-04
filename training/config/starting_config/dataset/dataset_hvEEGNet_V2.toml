@@ -3,31 +3,41 @@
 # Multi-dataset configuration for hvEEGNet V2 (training/hvEEGNet_V2/train_hvEEGNet_V2.py)
 # =====================================================================
 # Format (see training/hvEEGNet_V2/multi_dataset_config.py):
-# - [common]     : keys shared by every dataset (optional).
-# - [[datasets]] : one entry per dataset. Each entry is merged with [common] (the entry wins) and must give a valid dataset config
-#                  (same keys of ./dataset.toml). A `filter` given in an entry replaces the whole common filter.
-# - scale_factor : the only extra key (in [common] or in an entry). Factor multiplied to the data of the dataset after loading.
-#                  If not set, the --scale_factor argument of the training script is used (default 1e6, volt -> microvolt).
+# - crop_time_samples : top-level key, the length of the trials (see below).
+# - [common]          : keys shared by every dataset (optional).
+# - [[datasets]]      : one entry per dataset. Each entry is merged with [common] (the entry wins) and must give a valid dataset config
+#                       (same keys of ./dataset.toml). A `filter` given in an entry replaces the whole common filter.
+# - scale_factor      : extra key (in [common] or in an entry). Factor multiplied to the data of the dataset after loading.
+#                       If not set, the --scale_factor argument of the training script is used (default 1e6, volt -> microvolt).
 #
-# Constraint: all the datasets must have the same number of time samples, i.e. the same (moabb interval length) x (sampling frequency).
-# The trial window is the moabb `interval` of each dataset (not configurable here). 4 s windows: BNCI2014_001 [2, 6], Schirrmeister2017 [0, 4],
-# Weibo2014 [3, 7], Lee2019_MI [0, 4], Wu2020 [0, 4]. With resample_freq = 250 they all give 1000 samples, the size of the hvEEGNet paper
-# (the temporal kernels and pooling of hvEEGNet are designed for 250 Hz).
+# Length of the trials. The trial window is the moabb `interval` of each dataset (not configurable here), e.g. at 250 Hz:
+# BNCI2014_001 [2, 6] s and BNCI2015_004 [0, 4] s -> 1000 samples, BNCI2014_002 [3, 8] s -> 1250 samples.
+# The model needs a single length, given by crop_time_samples (the first samples of every trial are kept):
+# - positive : every trial is cropped to that number of samples (error if a dataset is shorter).
+# - zero     : no crop (all the datasets must have the same length).
+# - negative : every trial is cropped to the shortest dataset. The training script writes the length actually used in the
+#              dataset.toml of the run (the copy made by 0_prepare_config.py), so the run can be reproduced.
+# 1000 samples at 250 Hz is the size of the hvEEGNet paper (the temporal kernels and pooling of hvEEGNet are designed for 250 Hz).
+#
+# Train/test split. Each dataset is split with the usual keys of ./dataset.toml: train_sessions / test_sessions (explicit list of
+# moabb session names), otherwise the session names when they mark train/test (use_original_split, e.g. BNCI2014_001), otherwise random.
 #
 # Units: MNE (and so moabb) stores the EEG in volt, so the same scale_factor should fit every dataset. The training script prints the std
 # of each dataset after the scaling and warns if they differ by more than a factor 10 (a dataset in another unit).
 #
 # Channels absent from the template of the channel map ([acm] template of the model config) are masked (not used), with a warning.
 
+crop_time_samples = -1
+
 [common]
-# Everything at 250 Hz (BNCI2014_001 is already at 250 Hz, Schirrmeister2017 is at 500 Hz)
+# Everything at 250 Hz (BNCI2014_001 is already at 250 Hz, BNCI2015_004 is at 256 Hz, BNCI2014_002 at 512 Hz)
 resample = true
 resample_freq = 250.0
 
 # No normalization (as in the hvEEGNet paper)
 normalize = -1
 
-# Train/test split given by the dataset sessions (the train/validation split is done by the training script)
+# Train/test split given by the session names when possible (the train/validation split is done by the training script)
 use_original_split = true
 split_train_test = 0.5
 seed = 42
@@ -37,18 +47,23 @@ scale_factor = 1e6
 
 # BCI Competition IV 2a (22 channels, 250 Hz). Same data of the hvEEGNet run.
 # The data are already band-pass filtered 0.5-100 Hz by the dataset authors, so no filter.
+# Sessions "0train" / "1test": original split.
 [[datasets]]
 dataset_name = "BNCI2014_001"
 subjects = [1]
 
-# High-Gamma Dataset (128 channels, 500 Hz). Raw recordings, so the same 0.5-100 Hz band of BNCI2014_001 is applied.
-# Note that it is a large download (several GB per subject).
+# BNCI 2015-004, mental imagery (30 channels, 256 Hz, 4 s window -> 1000 samples at 250 Hz).
+# Two sessions recorded on different days, named "0" and "1" (no train/test marker): first day for training, second for test.
 [[datasets]]
-dataset_name = "Schirrmeister2017"
+dataset_name = "BNCI2015_004"
 subjects = [1]
+train_sessions = ["0"]
+test_sessions = ["1"]
 
-[datasets.filter]
-filter_type = "bandpass"
-l_freq = 0.5
-h_freq = 100.0
-method = "iir"
+# BNCI 2014-002, motor imagery (15 channels, 512 Hz, 5 s window [3, 8] s -> 1250 samples at 250 Hz, cropped to the first 4 s by crop_time_samples).
+# One session only, so the train/test split is random (split_train_test, seed).
+# WARNING: the data files have no channel labels. moabb ASSUMES a 3x5 grid (FC3 ... CP4) around C3, Cz, C4, while the real electrodes are
+# small-Laplacian groups at 2.5 cm (see moabb bnci_2014.py). The positions given to the channel map are therefore approximate.
+# [[datasets]]
+# dataset_name = "BNCI2014_002"
+# subjects = [1]

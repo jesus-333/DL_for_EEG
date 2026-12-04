@@ -90,7 +90,7 @@ import sys
 import toml
 import torch
 
-from jade.config import dataset_config, elbo_config, hvEEGNet_config, hvEEGNet_V2_config
+from jade.config import elbo_config, hvEEGNet_config, hvEEGNet_V2_config
 from jade.config.model.hvEEGNet_V2_cfg import ALLOWED_NAMES as HVEEGNET_V2_NAMES
 from jade.dataset import moabb_dataset
 from jade.model import hvEEGNet, hvEEGNet_V2
@@ -106,20 +106,28 @@ training_config_dict = toml.load(os.path.join(args.path_run_config, 'training.to
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 # Load data (same steps of train_hvEEGNet.py)
 
-if 'datasets' in dataset_config_dict :
-    # Multi-dataset run (hvEEGNet_V2). The helper lives with the hvEEGNet_V2 training scripts.
-    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'training', 'hvEEGNet_V2'))
-    import multi_dataset_config
-    dataset_entry_list = multi_dataset_config.expand_dataset_config_dict(dataset_config_dict, default_scale_factor = args.scale_factor)
-    if not 0 <= args.idx_dataset < len(dataset_entry_list) : raise ValueError(f"idx_dataset must be in [0, {len(dataset_entry_list) - 1}]. Current value : {args.idx_dataset}")
-    dataset_config_obj, args.scale_factor = dataset_entry_list[args.idx_dataset]
-    print(f"Dataset {args.idx_dataset} of {len(dataset_entry_list)} : {dataset_config_obj.dataset_name} (scale factor {args.scale_factor})")
-else :
-    dataset_config_obj = dataset_config.from_dict(dataset_config_dict)
+# The dataset.toml of a hvEEGNet_V2 run can be a multi-dataset file and can hold scale_factor / crop_time_samples : it is read with the helper of the hvEEGNet_V2 training scripts (which also reads a classic file).
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'training', 'hvEEGNet_V2'))
+import multi_dataset_config
+
+dataset_entry_list = multi_dataset_config.expand_dataset_config_dict(dataset_config_dict, default_scale_factor = args.scale_factor)
+if not 0 <= args.idx_dataset < len(dataset_entry_list) : raise ValueError(f"idx_dataset must be in [0, {len(dataset_entry_list) - 1}]. Current value : {args.idx_dataset}")
+dataset_config_obj, args.scale_factor = dataset_entry_list[args.idx_dataset]
+if len(dataset_entry_list) > 1 : print(f"Dataset {args.idx_dataset} of {len(dataset_entry_list)} : {dataset_config_obj.dataset_name} (scale factor {args.scale_factor})")
+
 eeg_dataset_train, eeg_dataset_test = moabb_dataset.get_dataset(dataset_config_obj)
 
 eeg_dataset_train.data *= args.scale_factor
 eeg_dataset_test.data  *= args.scale_factor
+
+# Same crop of the training (hvEEGNet_V2). A negative value means "crop to the shortest dataset" : the training script replaces it with the actual length in the config of the run,
+# so a negative value left in the file can only be resolved here when there is a single dataset (no crop).
+crop_time_samples = multi_dataset_config.get_crop_time_samples(dataset_config_dict)
+if crop_time_samples < 0 and len(dataset_entry_list) > 1 :
+    raise ValueError(f"crop_time_samples = {crop_time_samples} in {args.path_run_config}/dataset.toml : the length used by the training is unknown (it depends on all the datasets). Set it to the number of samples of the run (printed in the training log).")
+if crop_time_samples > 0 :
+    eeg_dataset_train.data = eeg_dataset_train.data[..., :crop_time_samples]
+    eeg_dataset_test.data  = eeg_dataset_test.data[..., :crop_time_samples]
 
 ch_list = eeg_dataset_test.ch_list
 fs      = eeg_dataset_test.fs

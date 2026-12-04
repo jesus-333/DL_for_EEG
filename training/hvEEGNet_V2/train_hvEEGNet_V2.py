@@ -4,7 +4,8 @@ Train hvEEGNet V2 (hvEEGNet + Attention-Channel Map) on one or more moabb datase
 With a single dataset config the run is directly comparable with ``training/hvEEGNet/train_hvEEGNet.py`` (same data handling, same training config).
 With several datasets the datasets are concatenated (see :class:`multi_montage_dataset.multi_montage_dataset`): their trials are zero-padded to the largest montage and carry their electrode positions and channel mask.
 Several datasets are given with a multi-dataset config file (a [common] section and a list of [[datasets]], see ``multi_dataset_config.py``) and/or with several paths. A classic dataset config file is a list with one dataset.
-All the datasets must have the same number of time samples (same sampling frequency and trial length, i.e. the moabb interval of the dataset times the frequency).
+The datasets can have trials of different length : ``crop_time_samples`` in the dataset config file (default -1) crops every trial to the shortest dataset (negative), to a given number of samples (positive) or not at all (0, then all the lengths must be equal).
+With ``--overwrite_dataset_config`` (passed by the .sh launcher) a negative value is replaced in the config file of the run by the length actually used.
 Each dataset can have its own ``scale_factor`` (default: the ``--scale_factor`` argument). After the scaling the std of each dataset is printed, with a warning when the datasets look like they are in different units.
 
 hvEEGNet V2 is experimental, so it is not trained by jade.training but by the cycle in ``training_cycle.py`` (same training config, masked ELBO).
@@ -27,6 +28,7 @@ parser.add_argument('--path_model_config'     , type = str  , default = None, he
 parser.add_argument('--path_training_config'  , type = str  , default = None, help = 'Path to the training toml config file. The [loss] section must be an elbo config. If not provided, the default path (see default settings section) will be used.')
 parser.add_argument('--scale_factor'          , type = float, default = 1e6 , help = 'Factor multiplied to the EEG data after loading, for the datasets that do not set their own scale_factor in the config file. The default (1e6) converts the data from volt (the unit of MNE / moabb) to microvolt, as in the original hvEEGNet code. Use 1 to keep the data unchanged.')
 parser.add_argument('--percentage_validation' , type = float, default = 0.1 , help = 'Fraction of the training set of each dataset used for validation (0.1 in the hvEEGNet paper). If 0, the test set is used as validation set.')
+parser.add_argument('--overwrite_dataset_config', action = argparse.BooleanOptionalAction, default = False, help = 'Write in the dataset config file(s) the crop_time_samples actually used, when it was negative (crop to the shortest dataset). Use it with the config copied in the folder of the run (the .sh launcher does it), not with a starting config: the file is rewritten without comments.')
 
 args = parser.parse_args()
 
@@ -48,7 +50,7 @@ from jade.model import hvEEGNet_V2
 from jade.training import logging_utils, wandb_utils
 
 # Local imports (same folder)
-from multi_dataset_config import load_dataset_config_file
+from multi_dataset_config import get_crop_time_samples, load_dataset_config_file, resolve_crop_time_samples, write_dataset_config_file
 from multi_montage_dataset import multi_montage_dataset
 import training_cycle
 
@@ -86,12 +88,18 @@ dataset_entry_list = []
 for path_config_dataset in path_config_dataset_list :
     dataset_entry_list += [(config, scale_factor, path_config_dataset) for config, scale_factor in load_dataset_config_file(path_config_dataset, default_scale_factor = args.scale_factor)]
 
-# Each dataset is loaded, scaled and split exactly as in the hvEEGNet training script, then the sources are concatenated.
+# Length of the trials. It is a property of the whole list of datasets, so several files must agree.
+crop_time_samples_set = {get_crop_time_samples(toml.load(path_config_dataset)) for path_config_dataset in path_config_dataset_list}
+if len(crop_time_samples_set) > 1 : raise ValueError(f"the dataset config files have different crop_time_samples ({sorted(crop_time_samples_set)}). Use the same value in all of them.")
+crop_time_samples = crop_time_samples_set.pop()
+
+# Each dataset is loaded and scaled exactly as in the hvEEGNet training script. The crop and the train / validation split come after, since the crop can depend on all the datasets.
 dataset_config_list = []
 source_names        = []
 channel_names_list  = []
 train_std_list      = []
 scale_factor_list   = []
+loaded_list         = []
 train_sources, validation_sources = [], []
 
 for dataset_config_obj, scale_factor, path_config_dataset in dataset_entry_list :
@@ -114,6 +122,30 @@ for dataset_config_obj, scale_factor, path_config_dataset in dataset_entry_list 
     print(f"Data multiplied by {scale_factor} (std of the train data : {train_std_list[-1]:.4g})")
     print(f"Data shape (TRAIN) : {tuple(eeg_dataset_train.data.shape)}, (TEST) : {tuple(eeg_dataset_test.data.shape)}")
 
+    loaded_list.append((eeg_dataset_train, eeg_dataset_test, dataset_config_obj))
+
+# Crop (positive = that length, 0 = none, negative = the shortest dataset). The first samples of every trial are kept.
+n_times_list = [eeg_dataset_train.data.shape[-1] for eeg_dataset_train, _, _ in loaded_list]
+n_times_crop = resolve_crop_time_samples(crop_time_samples, n_times_list)
+print(f"\ncrop_time_samples = {crop_time_samples}. Length of the trials of each dataset : {dict(zip(source_names, n_times_list))}")
+if n_times_crop is None :
+    print("No crop")
+    if len(set(n_times_list)) > 1 : raise ValueError(f"crop_time_samples = 0 (no crop), but the datasets have different lengths {dict(zip(source_names, n_times_list))}, and the model needs a single length. Use a negative crop_time_samples (crop to the shortest) or a positive one.")
+else :
+    print(f"Every trial cropped to its first {n_times_crop} samples")
+    for eeg_dataset_train, eeg_dataset_test, _ in loaded_list :
+        eeg_dataset_train.data = eeg_dataset_train.data[..., :n_times_crop]
+        eeg_dataset_test.data  = eeg_dataset_test.data[..., :n_times_crop]
+
+# A negative value (crop to the shortest) is replaced in the config of the run by the length actually used, so the run is reproducible from its folder.
+if crop_time_samples < 0 :
+    if args.overwrite_dataset_config :
+        for path_config_dataset in path_config_dataset_list : write_dataset_config_file(path_config_dataset, n_times_crop)
+        print(f"crop_time_samples = {n_times_crop} written in {path_config_dataset_list}")
+    else :
+        print(f"crop_time_samples resolved to {n_times_crop} (not written in the config files : --overwrite_dataset_config not set)")
+
+for eeg_dataset_train, eeg_dataset_test, dataset_config_obj in loaded_list :
     # Train / validation split of this dataset (reproducible, seeded as in the hvEEGNet script).
     if args.percentage_validation > 0 :
         split_seed   = training_config_dict.get("seed", dataset_config_obj.seed)
