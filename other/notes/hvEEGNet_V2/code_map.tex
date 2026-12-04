@@ -189,14 +189,15 @@ What happens, in order, when a run is launched. \code{0\_launch\_sbatch.sh} and 
 
     % ---- Column B : data
     \node[box = 5.2cm, adhoc]  (load)  at (10.5,  0.0) {\code{load\_dataset\_config\_file()}\\(\code{multi\_dataset\_config.py})\\list of (\code{dataset\_config}, \code{scale\_factor})};
-    \node[box = 5.2cm, reused] (get)   at (10.5, -1.7) {\code{moabb\_dataset.get\_dataset()}\\train / test \code{EEG\_Dataset}};
-    \node[box = 5.2cm, adhoc]  (scale) at (10.5, -3.2) {\code{data *= scale\_factor}\\std check across the datasets};
-    \node[box = 5.2cm, adhoc]  (split) at (10.5, -4.7) {\code{random\_split()}\\train / validation};
-    \node[box = 5.2cm, adhoc]  (concat) at (10.5, -7.0) {\code{multi\_montage\_dataset(\ldots)}\\pad to $C_{\max}$, positions, masks\\item = (\code{x}, \code{positions}, \code{mask}, \code{source\_index})};
+    \node[box = 5.2cm, reused] (get)   at (10.5, -1.8) {\code{moabb\_dataset.get\_dataset()}\\train / test \code{EEG\_Dataset}\\(split by session names or random)};
+    \node[box = 5.2cm, adhoc]  (scale) at (10.5, -3.5) {\code{data *= scale\_factor}\\std check across the datasets};
+    \node[box = 5.2cm, adhoc]  (crop)  at (10.5, -5.1) {crop to \code{crop\_time\_samples}\\(default: the shortest dataset,\\written back in the run \code{dataset.toml})};
+    \node[box = 5.2cm, adhoc]  (split) at (10.5, -6.7) {\code{random\_split()}\\train / validation};
+    \node[box = 5.2cm, adhoc]  (concat) at (10.5, -8.9) {\code{multi\_montage\_dataset(\ldots)}\\pad to $C_{\max}$, positions, masks\\item = (\code{x}, \code{positions}, \code{mask}, \code{source\_index})};
 
     % ---- Column B : model
-    \node[box = 5.2cm, newjade] (cfg)   at (10.5,  -9.6) {\code{hvEEGNet\_V2\_config.from\_dict()}\\$T$ from the data};
-    \node[box = 5.2cm, newjade] (model) at (10.5, -11.0) {\code{hvEEGNet\_V2(config)}};
+    \node[box = 5.2cm, newjade] (cfg)   at (10.5, -11.4) {\code{hvEEGNet\_V2\_config.from\_dict()}\\$T$ from the data};
+    \node[box = 5.2cm, newjade] (model) at (10.5, -12.8) {\code{hvEEGNet\_V2(config)}};
 
     % ---- Column C : training cycle
     \node[box = 5.6cm, reused] (setup) at (19.5,  0.0) {\code{get\_dataloader}, \code{get\_optimizer}, \code{get\_lr\_scheduler}\\(jade \code{support\_training})\\\code{masked\_elbo\_loss(training\_config.loss)}};
@@ -207,7 +208,7 @@ What happens, in order, when a run is launched. \code{0\_launch\_sbatch.sh} and 
 
     % ---- Frames
     \begin{scope}[on background layer]
-        \node[frame, fit = (load) (split),  label = {[ftop]north west:{Data (for each dataset)}}]     (fdata)  {};
+        \node[frame, fit = (load) (split),  label = {[ftop]north west:{Data (for each dataset; the crop uses all of them)}}]     (fdata)  {};
         \node[frame, fit = (cfg) (model),   label = {[ftop]north west:{Model}}]                     (fmodel) {};
         \node[frame, fit = (setup) (save),  label = {[ftop]north west:{\code{training\_cycle.train\_model()}}}] (fcycle) {};
     \end{scope}
@@ -221,12 +222,13 @@ What happens, in order, when a run is launched. \code{0\_launch\_sbatch.sh} and 
 
     \draw[arr] (load) -- (get);
     \draw[arr] (get) -- (scale);
-    \draw[arr] (scale) -- (split);
+    \draw[arr] (scale) -- (crop);
+    \draw[arr] (crop) -- (split);
     \draw[arr] (split) -- (concat);
     \draw[arr] (cfg) -- (model);
 
-    \draw[arr] (concat.east) -- (concat.east -| fcycle.west);
-    \draw[arr] (model.east) -| (fcycle.south);
+    \draw[arr] (concat.east) -| ([xshift = -1.2cm]fcycle.south);
+    \draw[arr] (model.east) -| ([xshift = 0.6cm]fcycle.south);
 
     \draw[arr] (setup) -- (epoch);
     \draw[arr] (epoch) -- (te);

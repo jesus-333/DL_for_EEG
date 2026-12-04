@@ -112,12 +112,13 @@ flowchart TD
 
     launch --> prepare --> sh --> train
 
-    subgraph DATA["Data (per dataset)"]
+    subgraph DATA["Data (per dataset; the crop uses all of them)"]
         load["load_dataset_config_file()<br/>multi_dataset_config.py<br/>list of (dataset_config, scale_factor)"]
-        get["moabb_dataset.get_dataset()<br/>train / test EEG_Dataset"]
+        get["moabb_dataset.get_dataset()<br/>train / test EEG_Dataset<br/>(split by session names or random)"]
         scale["data *= scale_factor<br/>std check across datasets"]
+        crop["crop to crop_time_samples<br/>(default: the shortest dataset)<br/>written back in the run dataset.toml"]
         split["random_split()<br/>train / validation"]
-        load --> get --> scale --> split
+        load --> get --> scale --> crop --> split
     end
 
     concat["multi_montage_dataset(...)<br/>pad to C_max, positions, masks<br/>item = (x, positions, mask, source_index)"]
