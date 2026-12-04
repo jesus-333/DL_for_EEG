@@ -68,7 +68,9 @@ echo "path_training_config: ${path_training_config}"
 
 # Launch the training script with the specified configurations.
 # Note that path_dataset_config is deliberately NOT quoted: with several datasets the shell splits it into one argument per path.
+# --overwrite_dataset_config writes in the dataset config of the run (copied by 0_prepare_config.py) the crop_time_samples actually used, when it is negative.
 python ./training/hvEEGNet_V2/train_hvEEGNet_V2.py\
 	--path_dataset_config ${path_dataset_config}\
 	--path_model_config="${path_model_config}"\
 	--path_training_config="${path_training_config}"\
+	--overwrite_dataset_config\

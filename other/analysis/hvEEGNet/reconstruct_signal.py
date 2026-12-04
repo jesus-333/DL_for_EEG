@@ -1,8 +1,11 @@
 """
-Load the settings and the weights of a hvEEGNet training run and plot the reconstruction of a specific trial and channel.
+Load the settings and the weights of a hvEEGNet or hvEEGNet_V2 training run and plot the reconstruction of a specific trial and channel.
 
 The settings are read from the folder created by 0_prepare_config.py for the run (e.g. ./training/config/training_config/local/hvEEGNet_159692052/), which contains dataset.toml, model.toml and training.toml.
-The data are loaded and scaled exactly as in ./training/hvEEGNet/train_hvEEGNet.py (same dataset, same scale factor and same train/validation split, recreated with the seed of the run).
+The data are loaded and scaled exactly as in ./training/hvEEGNet/train_hvEEGNet.py and ./training/hvEEGNet_V2/train_hvEEGNet_V2.py (same dataset, same scale factor and same train/validation split, recreated with the seed of the run).
+The model type is read from the name in model.toml. For hvEEGNet_V2 the electrode positions of the channels are taken from the template of the channel map ([acm] section), as in training.
+Channels absent from the template are not seen nor reconstructed by hvEEGNet_V2 (output = 0): they are excluded from the loss of the whole trial and cannot be selected for the plot.
+For a hvEEGNet_V2 run on several datasets (multi-dataset dataset.toml, see ./training/hvEEGNet_V2/multi_dataset_config.py), --idx_dataset selects the dataset (index in the file). Its scale_factor in the file, if any, replaces --scale_factor.
 The reconstruction error is computed with the reconstruction term used during training (the [loss] section of training.toml, e.g. SoftDTW or SoftDTW divergence), for the selected channel and for the whole trial.
 
 Every argument is optional. If an argument is not passed, the value in the "Default settings" section is used, so the script can also be launched without arguments after editing that section.
@@ -20,6 +23,10 @@ Alberto Zancanaro <alberto.zancanaro@uni.lu>
 
 # Folder with the configs of the training run (created by 0_prepare_config.py)
 default_path_run_config = './training/config/training_config/local/hvEEGNet_495361435'
+default_path_run_config = './training/config/training_config/hpc/hvEEGNet_V2_607600559_d2a'
+
+# /145   hvEEGNet_V2_505404798_d2a/
+# /146   hvEEGNet_V2_607600559_d2a/
 
 # Weights of the trained model. If None, the weights are taken from the folder of the run (the path_to_save_model inside training.toml, e.g. model_weights/hvEEGNet_495361435/) and default_weights_file is used.
 default_path_weights = None
@@ -36,6 +43,9 @@ default_n_reconstructions = 5
 # If True, every latent variable is set to the mean of its distribution instead of being sampled, so the reconstruction is deterministic (the same at every run).
 # In this case a single reconstruction is computed and default_n_reconstructions is ignored.
 default_use_mean = False
+
+# Dataset of a multi-dataset run (index inside the [[datasets]] list). Ignored for a classic dataset.toml.
+default_idx_dataset = 0
 
 # Same values used by train_hvEEGNet.py
 default_scale_factor          = 1e6
@@ -56,7 +66,7 @@ plot_settings = dict(
 
 import argparse
 
-parser = argparse.ArgumentParser(description = 'Reconstruct a trial and a channel with a trained hvEEGNet.')
+parser = argparse.ArgumentParser(description = 'Reconstruct a trial and a channel with a trained hvEEGNet or hvEEGNet_V2.')
 parser.add_argument('--path_run_config'      , type = str  , default = default_path_run_config      , help = 'Folder with the configs of the training run (dataset.toml, model.toml, training.toml).')
 parser.add_argument('--path_weights'         , type = str  , default = default_path_weights         , help = 'Path to the weights of the model. If not provided, the weights are taken from the path_to_save_model of the training config of the run (see --weights_file).')
 parser.add_argument('--weights_file'         , type = str  , default = default_weights_file         , help = 'Weights file inside the folder of the run (e.g. model_END.pth or model_BEST.pth). Used only if --path_weights is not provided.')
@@ -65,7 +75,8 @@ parser.add_argument('--idx_trial'            , type = int  , default = default_i
 parser.add_argument('--channel'              , type = str  , default = default_channel              , help = 'Channel to plot, as name (e.g. C3) or as index (e.g. 7).')
 parser.add_argument('--n_reconstructions'    , type = int  , default = default_n_reconstructions    , help = 'Number of (stochastic) reconstructions. If > 1, the mean and the std are plotted.')
 parser.add_argument('--use_mean'             , action = argparse.BooleanOptionalAction, default = default_use_mean, help = 'Use the mean of the latent distributions instead of sampling them (deterministic reconstruction). If set, --n_reconstructions is ignored.')
-parser.add_argument('--scale_factor'         , type = float, default = default_scale_factor         , help = 'Factor multiplied to the EEG data after loading. Must be the same used during training.')
+parser.add_argument('--idx_dataset'          , type = int  , default = default_idx_dataset          , help = 'Index of the dataset for a multi-dataset run (hvEEGNet_V2). Ignored for a classic dataset.toml.')
+parser.add_argument('--scale_factor'         , type = float, default = default_scale_factor         , help = 'Factor multiplied to the EEG data after loading. Must be the same used during training. For a multi-dataset run, the scale_factor of the dataset in the file (if any) is used instead.')
 parser.add_argument('--percentage_validation', type = float, default = default_percentage_validation, help = 'Fraction of the training set used for validation. Must be the same used during training.')
 args = parser.parse_args()
 
@@ -75,12 +86,14 @@ args = parser.parse_args()
 import matplotlib.pyplot as plt
 import numpy as np
 import os
+import sys
 import toml
 import torch
 
-from jade.config import dataset_config, elbo_config, hvEEGNet_config
+from jade.config import elbo_config, hvEEGNet_config, hvEEGNet_V2_config
+from jade.config.model.hvEEGNet_V2_cfg import ALLOWED_NAMES as HVEEGNET_V2_NAMES
 from jade.dataset import moabb_dataset
-from jade.model import hvEEGNet
+from jade.model import hvEEGNet, hvEEGNet_V2
 from jade.training.custom_loss_function import support_loss
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -93,11 +106,28 @@ training_config_dict = toml.load(os.path.join(args.path_run_config, 'training.to
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 # Load data (same steps of train_hvEEGNet.py)
 
-dataset_config_obj = dataset_config.from_dict(dataset_config_dict)
+# The dataset.toml of a hvEEGNet_V2 run can be a multi-dataset file and can hold scale_factor / crop_time_samples : it is read with the helper of the hvEEGNet_V2 training scripts (which also reads a classic file).
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'training', 'hvEEGNet_V2'))
+import multi_dataset_config
+
+dataset_entry_list = multi_dataset_config.expand_dataset_config_dict(dataset_config_dict, default_scale_factor = args.scale_factor)
+if not 0 <= args.idx_dataset < len(dataset_entry_list) : raise ValueError(f"idx_dataset must be in [0, {len(dataset_entry_list) - 1}]. Current value : {args.idx_dataset}")
+dataset_config_obj, args.scale_factor = dataset_entry_list[args.idx_dataset]
+if len(dataset_entry_list) > 1 : print(f"Dataset {args.idx_dataset} of {len(dataset_entry_list)} : {dataset_config_obj.dataset_name} (scale factor {args.scale_factor})")
+
 eeg_dataset_train, eeg_dataset_test = moabb_dataset.get_dataset(dataset_config_obj)
 
 eeg_dataset_train.data *= args.scale_factor
 eeg_dataset_test.data  *= args.scale_factor
+
+# Same crop of the training (hvEEGNet_V2). A negative value means "crop to the shortest dataset" : the training script replaces it with the actual length in the config of the run,
+# so a negative value left in the file can only be resolved here when there is a single dataset (no crop).
+crop_time_samples = multi_dataset_config.get_crop_time_samples(dataset_config_dict)
+if crop_time_samples < 0 and len(dataset_entry_list) > 1 :
+    raise ValueError(f"crop_time_samples = {crop_time_samples} in {args.path_run_config}/dataset.toml : the length used by the training is unknown (it depends on all the datasets). Set it to the number of samples of the run (printed in the training log).")
+if crop_time_samples > 0 :
+    eeg_dataset_train.data = eeg_dataset_train.data[..., :crop_time_samples]
+    eeg_dataset_test.data  = eeg_dataset_test.data[..., :crop_time_samples]
 
 ch_list = eeg_dataset_test.ch_list
 fs      = eeg_dataset_test.fs
@@ -132,15 +162,31 @@ else :
 ch_name = ch_list[idx_ch] if ch_list is not None else str(idx_ch)
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-# Load model (same config updates of train_hvEEGNet.py)
+# Load model (same config updates of the training scripts)
 
-C, T = x.shape[2], x.shape[3]
-model_config_dict["input_size"] = (1, 1, C, T)
-model_config_dict["C"]          = C
-model_config_dict["T"]          = T
-model_config_dict["c_kernel_2"] = (C, 1)
+C, T  = x.shape[2], x.shape[3]
+is_v2 = str(model_config_dict.get("name", "")).lower() in HVEEGNET_V2_NAMES
 
-model = hvEEGNet(hvEEGNet_config.from_dict(model_config_dict))
+if is_v2 :
+    # Only T comes from the data. The geometry of the inner hvEEGNet is derived by the config from the [acm] section.
+    model_config_dict["hveegnet"]["T"] = T
+    model = hvEEGNet_V2(hvEEGNet_V2_config.from_dict(model_config_dict))
+
+    # Positions and mask of the channels, from the template of the channel map (as in multi_montage_dataset)
+    if ch_list is None : raise ValueError("hvEEGNet_V2 needs the channel names of the dataset to get the electrode positions")
+    channel_positions, channel_mask = model.get_channel_positions(ch_list, on_missing = "mask")
+    if not channel_mask[idx_ch] : raise ValueError(f"Channel {ch_name} is not in the template {model.config.acm.template}, so it is not reconstructed by hvEEGNet_V2. Choose another channel.")
+    reconstruction_kwargs = dict(channel_positions = channel_positions.unsqueeze(0), channel_mask = channel_mask.unsqueeze(0))
+else :
+    model_config_dict["input_size"] = (1, 1, C, T)
+    model_config_dict["C"]          = C
+    model_config_dict["T"]          = T
+    model_config_dict["c_kernel_2"] = (C, 1)
+    model = hvEEGNet(hvEEGNet_config.from_dict(model_config_dict))
+
+    channel_mask          = torch.ones(C, dtype = torch.bool)
+    reconstruction_kwargs = dict()
+
 path_weights = args.path_weights if args.path_weights is not None else os.path.join(training_config_dict['path_to_save_model'], args.weights_file)
 print(f"Weights loaded from : {path_weights}")
 model.load_state_dict(torch.load(path_weights, map_location = 'cpu'))
@@ -151,7 +197,7 @@ model.eval()
 
 # With use_mean the reconstruction is deterministic, so one is enough
 if args.use_mean : args.n_reconstructions = 1
-x_r_full = [model.reconstruct(x, use_mean = args.use_mean) for _ in range(args.n_reconstructions)] # Each element is [1 x 1 x C x T]
+x_r_full = [model.reconstruct(x, **reconstruction_kwargs, use_mean = args.use_mean) for _ in range(args.n_reconstructions)] # Each element is [1 x 1 x C x T]
 
 # Reconstruction loss used during training (the [loss] section of the training config, e.g. SoftDTW with the same implementation, gamma and normalize)
 loss_config_obj     = elbo_config.from_dict(training_config_dict['loss'])
@@ -159,9 +205,10 @@ reconstruction_loss = support_loss.get_reconstruction_loss_function(loss_config_
 
 # Loss of each reconstruction, for the selected channel and for the whole trial (all channels, i.e. the reconstruction term of the training loss for this trial)
 # Note that the DTW is computed independently for every channel and then summed, so the value of the channel is its contribution to the value of the trial.
+# Only the existing channels enter the loss of the trial (all of them for hvEEGNet), as in the masked ELBO of hvEEGNet_V2 (equal to the ELBO of hvEEGNet without missing channels).
 with torch.no_grad() :
     loss_channel = np.array([reconstruction_loss(x_r[:, :, idx_ch:idx_ch + 1], x[:, :, idx_ch:idx_ch + 1], loss_config_obj).item() for x_r in x_r_full])
-    loss_trial   = np.array([reconstruction_loss(x_r, x, loss_config_obj).item() for x_r in x_r_full])
+    loss_trial   = np.array([reconstruction_loss(x_r[:, :, channel_mask], x[:, :, channel_mask], loss_config_obj).item() for x_r in x_r_full])
 
 x_r_list = [x_r[0, 0, idx_ch].numpy() for x_r in x_r_full]
 x_r_mean = np.mean(x_r_list, axis = 0)

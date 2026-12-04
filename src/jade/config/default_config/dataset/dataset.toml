@@ -35,6 +35,14 @@ split_train_test = 0.5
 # across runs. Kept a concrete int (not null, default 42) for reproducible splits out of the box.
 seed = 42
 
+# Explicit split by session name (optional, both or neither). The sessions listed in train_sessions form the
+# training set, those in test_sessions the test set; the other sessions are not used. When set, it takes
+# precedence over use_original_split / split_train_test. Useful for datasets recorded in several sessions
+# whose names have no train/test marker, e.g. BNCI2015_004 ("0" and "1", recorded on different days).
+# The names are the moabb session names (strings); a wrong name raises an error listing the available ones.
+# train_sessions = ["0"]
+# test_sessions = ["1"]
+
 # Where to store / read the downloaded data. Leave commented to use the folder currently in the MNE config
 # (the last dataset_folder set by any run, ~/mne_data/ if none). Setting it is persistent (written in
 # ~/.mne/mne-python.json). Write the path explicitly: environment variables (e.g. $SCRATCH) are not expanded.

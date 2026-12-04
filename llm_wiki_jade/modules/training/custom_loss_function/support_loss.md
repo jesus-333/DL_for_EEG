@@ -22,7 +22,7 @@ Each has the signature `(x_reconstructed, x, config = None) -> torch.Tensor` and
 
 ### `class dtw_reconstruction_loss(nn.Module)` — `'soft_dtw'` / `'block_dtw'`
 
-The only **stateful** reconstruction term: wraps `dtw_loss_functions.soft_dtw.soft_dtw` / `dtw_loss_functions.block_dtw.block_dtw` (optional dependency, imported in `__init__` with an actionable `ImportError`). Built from the `elbo_config` (`dtw_*` fields).
+The only **stateful** reconstruction term: wraps `dtw_loss_functions.soft_dtw.soft_dtw` / `dtw_loss_functions.block_dtw.block_dtw` (optional dependency, imported in `__init__` with an actionable `ImportError`: package missing, version older than `MIN_DTW_LOSS_FUNCTIONS_VERSION` = 1.0.4, or installed and recent but failing to import, e.g. a missing `numba` / `pysdtw`, in which case the original error is shown). Built from the `elbo_config` (`dtw_*` fields).
 
 - Input `(B, depth, C, T)` is reshaped (contiguous copy — the package's block DTW uses `.view`) into `B * C` sequences `(T, depth)` and processed in **one batched call**, then `(B, C)` → sum over channels (or mean, `dtw_average_channels`) → optional `/ T` (`dtw_average_time_samples`) → batch `reduction`. Defaults reproduce the original hvEEGNet term (sum over channels, mean over batch).
 - `mag` / `pysdtw` fix `use_cuda` at construction, so the underlying DTW module is built **lazily per device type** (plain dict, not in the state dict): the same loss works on CPU and GPU.
