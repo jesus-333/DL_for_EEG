@@ -677,6 +677,7 @@ def get_dataset(config : Union[dataset_config, dict]) -> tuple :
 
     How the two splits are built depends on the config :
 
+    * ``config.train_sessions`` / ``config.test_sessions`` set : explicit split by session name. The trials of the listed train sessions form ``train_dataset``, those of the listed test sessions ``test_dataset``; the other sessions are not used. Takes precedence over the two cases below (e.g. BNCI2015_004, sessions ``'0'`` and ``'1'`` recorded on different days).
     * ``config.use_original_split = True`` **and** the moabb session names mark a train/test division (checked by :func:`_original_split_available`) : the trials of the ``train``-named sessions form ``train_dataset`` and those of the ``test``-named sessions form ``test_dataset`` (the "original" moabb split, e.g. BNCI2014_001's ``'0train'`` / ``'1test'``).
     * otherwise (``use_original_split = False``, or ``True`` but the session names carry no division - a single session, or names with no train/test marker) : every session is pooled together and partitioned by :func:`create_train_test_split_indices`, using ``config.split_train_test`` (the training fraction) and ``config.seed``. The two sets are complementary (disjoint, together covering all the trials) by construction; ``config.seed`` only makes the partition reproducible across runs.
 
@@ -684,6 +685,8 @@ def get_dataset(config : Union[dataset_config, dict]) -> tuple :
     ------
     RuntimeError
         If no trials can be extracted for a split (e.g. an empty dataset, or a degenerate ``split_train_test`` of 0 or 1 that leaves the training or the test set empty).
+    ValueError
+        If ``config.train_sessions`` / ``config.test_sessions`` name a session that does not exist in the dataset.
     """
 
     # %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -720,18 +723,28 @@ def get_dataset(config : Union[dataset_config, dict]) -> tuple :
     # single-session case, where the old positional fallback returned identical train and test sets).
     use_name_split = bool(config.use_original_split) and _original_split_available(all_session_names)
 
+    # An explicit list of sessions takes precedence over both the name-based and the random split.
+    use_session_list = config.train_sessions is not None
+    if use_session_list :
+        missing_sessions = [name for name in config.train_sessions + config.test_sessions if name not in all_session_names]
+        if missing_sessions :
+            raise ValueError(f"sessions {missing_sessions} not found in dataset {repr(config.dataset_name)} (subjects {subject_list}). Available sessions : {all_session_names}")
+
     # %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
     # Build the train and the test trials
 
-    if use_name_split :
-        # Original split : the train-named sessions form the training set, the test-named ones the test set.
+    if use_session_list or use_name_split :
+        # Split by session : explicit lists (train_sessions / test_sessions) or the original split (train-named / test-named sessions).
         # The two predicates select disjoint sessions, so each recording is still preprocessed exactly once.
-        x_train, y_train, ch_list, sampling_freq = _collect_trials(
-            data, subject_list, lambda session_name : _session_matches(session_name, "train"), dataset, mne, config
-        )
-        x_test, y_test, _, _ = _collect_trials(
-            data, subject_list, lambda session_name : _session_matches(session_name, "test"), dataset, mne, config
-        )
+        if use_session_list :
+            is_train_session = lambda session_name : session_name in config.train_sessions
+            is_test_session  = lambda session_name : session_name in config.test_sessions
+        else :
+            is_train_session = lambda session_name : _session_matches(session_name, "train")
+            is_test_session  = lambda session_name : _session_matches(session_name, "test")
+
+        x_train, y_train, ch_list, sampling_freq = _collect_trials(data, subject_list, is_train_session, dataset, mne, config)
+        x_test, y_test, _, _ = _collect_trials(data, subject_list, is_test_session, dataset, mne, config)
 
         # With a name-based split available both sets should be non-empty, but a session could still epoch to zero trials.
         if x_train is None :

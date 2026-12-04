@@ -78,7 +78,7 @@ This is the function the `download-dataset-moabb` cli command wraps (see [`modul
 
 ## Public / internal: train / test split (session names + random)
 
-moabb organizes data by *session*; `get_dataset` must decide which trials are "train" and which are "test". Two strategies exist (see the `get_dataset` pipeline below): the **original** split reads the moabb session names; the **random** split pools every session together and partitions the trials by index. The config field `use_original_split` chooses the preferred strategy, with a graceful fall-back to the random split whenever the session names carry no train/test division.
+moabb organizes data by *session*; `get_dataset` must decide which trials are "train" and which are "test". Two strategies exist (see the `get_dataset` pipeline below): the **original** split reads the moabb session names; the **random** split pools every session together and partitions the trials by index. The config field `use_original_split` chooses the preferred strategy, with a graceful fall-back to the random split whenever the session names carry no train/test division. A third, explicit strategy takes precedence over both: `config.train_sessions` / `config.test_sessions` list the session names of each set.
 
 ### `_session_matches(session_name, dataset_type) -> bool` (internal)
 Heuristic on the lowercased session name:
@@ -151,6 +151,7 @@ The one-call pipeline: config → **both** ready `EEG_Dataset` splits. There is 
 
 ### How the two splits are built
 After loading the data, `get_dataset` picks one of two strategies:
+- **Explicit session lists** — used when `config.train_sessions` / `config.test_sessions` are set (they take precedence). Every listed name must exist (`ValueError` listing the available sessions otherwise); the trials of the listed train sessions form `train_dataset`, those of the test sessions `test_dataset`, other sessions are unused. Same two `_collect_trials` calls as the original split, with membership predicates.
 - **Original (session-name) split** — used when `config.use_original_split` is `True` **and** `_original_split_available(all_session_names)` is `True`. The trials of the `train`-named sessions form `train_dataset`, those of the `test`-named sessions form `test_dataset` (each selected via `_session_matches`). The two `_collect_trials` calls use disjoint session predicates, so every recording is still preprocessed exactly once.
 - **Random split** — used otherwise (`use_original_split=False`, or `True` but no session-name division: a single session, or names with no train/test marker). **All** sessions are pooled and epoched **once**, then `create_train_test_split_indices(n_trials, config.split_train_test, config.seed)` partitions the trials into `train_indices` / `test_indices`. The two sets are complementary by construction; `config.seed` only makes the partition reproducible across runs. (Building both splits in a single call also removes the old redundancy of preprocessing every session twice.)
 
