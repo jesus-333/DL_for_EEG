@@ -34,7 +34,7 @@ Importing this module **never** fails; the error is raised only when a tracked r
 | `build_config_to_log(training_config, model_config=None, dataset_config=None)` | The dict of configs attached to the run. Only the training config is mandatory; the other two are logged **for reproducibility only** and do not affect training. |
 | `build_run_id(training_config)` | `f"{seed}_{name_training_run}"`, or `None` when either is missing (wandb then generates its own). A stable id is what lets a run be resumed. |
 | `create_model_artifact(wandb_config, config_to_log)` | The `wandb.Artifact` holding the weights, or `None` when `log_model_artifact` is False. |
-| `wandb_run(training_config, model_config=None, dataset_config=None)` | A `@contextmanager` wrapping `wandb.init(...)` (job type `"train"`, `resume="allow"`), yielding `(run, wandb_model_artifact)` and calling `run.log_artifact(...)` on a clean exit. |
+| `wandb_run(training_config, model_config=None, dataset_config=None)` | A `@contextmanager` wrapping `wandb.init(...)` (job type `"train"`, `resume="allow"`; `project`/`entity`/`name`/`notes`/`group` taken from `training_config.wandb`, `group=None` = no group), yielding `(run, wandb_model_artifact)` and calling `run.log_artifact(...)` on a clean exit. |
 
 ---
 

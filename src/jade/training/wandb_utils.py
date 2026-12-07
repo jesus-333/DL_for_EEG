@@ -194,6 +194,7 @@ def wandb_run(training_config, model_config = None, dataset_config = None) :
         job_type = "train",
         config   = config_to_log,
         notes    = wandb_config.notes,
+        group    = wandb_config.group,  # None = no group (wandb's default)
         id       = build_run_id(training_config),
         resume   = "allow",
     ) as run :

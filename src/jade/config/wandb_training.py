@@ -41,6 +41,10 @@ class wandb_training_config(generic_config) :
         Human-readable name of the run. ``None`` lets wandb assign a random name.
     notes : str or None, default None
         Free-text notes attached to the run.
+    group : str or None, default None
+        Name of the wandb group the run belongs to. ``None`` means no group (wandb's default).
+        Runs sharing the same group are shown together in the wandb UI, e.g. all the runs of one batch started by a multi-training launcher, so they can be compared side by side.
+        When set, it must be a non-empty string.
     log_model_artifact : bool, default True
         Whether to upload the model weights as a wandb artifact.
     log_freq : int, default 1
@@ -54,6 +58,7 @@ class wandb_training_config(generic_config) :
     entity              : Optional[str] = None
     name_training_run   : Optional[str] = None
     notes               : Optional[str] = None
+    group               : Optional[str] = None
     log_model_artifact  : bool = True
     log_freq            : int = 1
     debug               : bool = False
@@ -69,6 +74,11 @@ class wandb_training_config(generic_config) :
             raise ValueError("project_name must be a non-empty string when wandb logging is used")
         if not self.model_artifact_name :
             raise ValueError("model_artifact_name must be a non-empty string when wandb logging is used")
+
+        # Optional group: None means no group, otherwise a non-empty string.
+        # An empty string is rejected because wandb would silently treat it as "no group", hiding a probable config mistake.
+        if self.group is not None and (not isinstance(self.group, str) or not self.group) :
+            raise ValueError("group must be None or a non-empty string, got {}".format(repr(self.group)))
 
         # Logging frequency (bool is rejected, being a subclass of int).
         if not isinstance(self.log_freq, int) or isinstance(self.log_freq, bool) or self.log_freq <= 0 :

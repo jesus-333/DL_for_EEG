@@ -13,6 +13,8 @@ entity = "alberto_zancanaro_academic"
 name_training_run = "test_WITH_learn_position"
 # Free-text notes attached to the run.
 # notes = "some notes about this run"
+# wandb group the run belongs to (runs of the same group are shown together in the wandb UI). Leave commented for no group.
+# group = "my_group"
 # Upload the model weights as a wandb artifact.
 log_model_artifact = false
 # How often (in epochs) wandb.watch logs gradients/parameters. Must be a positive int.

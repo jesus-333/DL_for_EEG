@@ -17,6 +17,7 @@ Consumed by `jade.training.classifier.wandb_train_model` (sets up `wandb.init` a
 | `entity` | `str \| None` | `None` | wandb entity (user/team) owning the project; `None` = default entity. |
 | `name_training_run` | `str \| None` | `None` | Human-readable run name; `None` lets wandb assign a random one. |
 | `notes` | `str \| None` | `None` | Free-text notes attached to the run. |
+| `group` | `str \| None` | `None` | wandb group the run belongs to; `None` = no group (wandb default). Runs of the same group are shown together in the wandb UI (e.g. all runs of one batch from a multi-training launcher). Must be non-empty when set. |
 | `log_model_artifact` | `bool` | `True` | Whether to upload the model weights as a wandb artifact. |
 | `log_freq` | `int` | `1` | How often (in epochs) `wandb.watch` logs gradients/parameters. Must be positive. |
 | `debug` | `bool` | `False` | Not used by the training logic; only handy to filter debug runs in the wandb UI. |
@@ -26,6 +27,7 @@ Consumed by `jade.training.classifier.wandb_train_model` (sets up `wandb.init` a
 Raises `ValueError` if:
 - `project_name` is empty.
 - `model_artifact_name` is empty.
+- `group` is not `None` and is not a non-empty `str` (empty string or non-string rejected).
 - `log_freq` is not a positive `int` (`bool` rejected).
 
 ## Gotchas
