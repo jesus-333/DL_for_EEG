@@ -27,7 +27,7 @@ Arrow `A --> B` = A imports / uses B. Grey boxes are existing jade modules reuse
 ```mermaid
 flowchart LR
     subgraph SCRIPTS["Scripts (training/ and other/)"]
-        launch["training/0_launch_sbatch.sh"]
+        launch["training/0_launch_sbatch_single_training.sh"]
         prepare["training/0_prepare_config.py"]
         sh["training/hvEEGNet_V2/train_hvEEGNet_V2.sh"]
         reconstruct["other/analysis/hvEEGNet/reconstruct_signal.py"]
@@ -105,7 +105,7 @@ What happens, in order, when a run is launched. Boxes with `( )` are functions.
 
 ```mermaid
 flowchart TD
-    launch["0_launch_sbatch.sh<br/>choose model, dataset, loss, optimizer ..."]
+    launch["0_launch_sbatch_single_training.sh<br/>choose model, dataset, loss, optimizer ..."]
     prepare["0_prepare_config.py<br/>check every config, save the run folder<br/>dataset.toml, model.toml, training.toml"]
     sh["train_hvEEGNet_V2.sh<br/>SLURM job, export NUMBA_CUDA_USE_NVIDIA_BINDING=1"]
     train["train_hvEEGNet_V2.py"]
@@ -147,7 +147,7 @@ flowchart TD
     model --> CYCLE
 ```
 
-`0_launch_sbatch.sh` and `0_prepare_config.py` are shared with the other models; only the multi-dataset branch of `0_prepare_config.py` is specific to V2.
+`0_launch_sbatch_single_training.sh` (and `0_launch_sbatch_multi_training.sh`) and `0_prepare_config.py` are shared with the other models; only the multi-dataset branch of `0_prepare_config.py` is specific to V2.
 
 ---
 
