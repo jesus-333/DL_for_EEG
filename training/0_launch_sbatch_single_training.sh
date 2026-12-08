@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 
 # Author :  Alberto Zancanaro <alberto.zancanaro@uni.lu>
 
@@ -13,8 +13,7 @@ set -e
 # Note that the seed is generated before without using the SLURM job ID. The reason 
 # 1. This method can be used also for the non-SLURM execution of the script, e.g. on a local machine.
 # 2. I need the seed to create the copy of the config files for the specific training run. Moving the copy inside the SLURM script would implies that queued jobs would access the same config starting file.
-seed=($RANDOM + 1)
-seed=($(((RANDOM << 15) | RANDOM )) + 1)
+seed=$(( ((RANDOM << 15) | RANDOM) + 1 ))
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 # Settings
@@ -29,6 +28,14 @@ loss="cross_entropy" # Possible options are : cross_entropy, nll (classifiers), 
 optimizer="adamw" # Possible options are :  adam, adamw, lbfgs, rmsprop, sgd, adamw_hvEEGNet (hyperparameters of the hvEEGNet paper)
 lr_scheduler="exponential_lr" # If empty, no lr scheduler will be used. Options are : cosine_annealing_lr, cosine_annealing_warm_restarts, cyclic_lr, exponential_lr, step_lr, exponential_lr_hvEEGNet (hvEEGNet paper)
 wandb_config_name="wandb" # If empty, no wandb will be used. Otherwise, specify the name of the wandb config file to use (without the .toml extension). The config file must be located in ./training/config/starting_config/train/. Use "wandb_hvEEGNet" to log the hvEEGNet runs in their own project
+
+dataset_config_name="dataset_hvEEGNet_V2"
+model_name="hvEEGNet_V2"
+training_config_name="training_hvEEGNet"
+loss="elbo_soft_dtw"
+optimizer="adamw_hvEEGNet"
+lr_scheduler="exponential_lr_hvEEGNet"
+wandb_config_name="wandb_hvEEGNet_V2"
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 # Case insensitive paths
@@ -56,15 +63,16 @@ model_folder=$(resolve_case_insensitive "./training/${model_name}")
 model_name=$(basename "${model_folder}")
 
 # Slurm
-partition="hopper" # l40s, hopper, gpu
+partition="gpu" # l40s, hopper, gpu
 qos="normal" # besteffort, iris-hopper, normal
-mem="6G"
-time="18:30:00"
+mem="25G"
+time="00:10:00"
 output="./training/logs/${model_name}/%j_std_%x.txt"
 error="./training/logs/${model_name}/%j_err_%x.txt"
 
 # Job name (modify as needed)
 job_name="${model_name}_${seed}"
+job_name="${model_name}_${seed}_d2a"
 
 # Script that will be launched with sbatch. Selected based on the model name.
 # If you write a custom launch script, you can change this variable.

@@ -25,9 +25,6 @@ Alberto Zancanaro <alberto.zancanaro@uni.lu>
 default_path_run_config = './training/config/training_config/local/hvEEGNet_495361435'
 default_path_run_config = './training/config/training_config/hpc/hvEEGNet_V2_607600559_d2a'
 
-# /145   hvEEGNet_V2_505404798_d2a/
-# /146   hvEEGNet_V2_607600559_d2a/
-
 # Weights of the trained model. If None, the weights are taken from the folder of the run (the path_to_save_model inside training.toml, e.g. model_weights/hvEEGNet_495361435/) and default_weights_file is used.
 default_path_weights = None
 default_weights_file = 'model_END.pth' # model_END.pth or model_BEST.pth
