@@ -4,7 +4,7 @@
 # Batch size 30, 80 epochs, AdamW (lr 0.01, weight decay 0.01), ExponentialLR (gamma 0.999),
 # ELBO with the SoftDTW reconstruction term (alpha = beta = 1, gamma_dtw = 1, summed over the channels).
 # The nested sections are already filled, so this file can be used directly by train_hvEEGNet.py.
-# When launching through 0_launch_local.sh / 0_launch_sbatch.sh the [optimizer], [lr_scheduler] and [loss]
+# When launching through 0_launch_local.sh / 0_launch_sbatch_*.sh the [optimizer], [lr_scheduler] and [loss]
 # sections are replaced by the files selected there: use optimizer="adamw_hvEEGNet",
 # lr_scheduler="exponential_lr_hvEEGNet" and loss="elbo_soft_dtw" to keep the values of the paper.
 # For the description of each key see ./training_vae.toml.

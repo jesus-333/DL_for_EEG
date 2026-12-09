@@ -218,6 +218,9 @@ wandb
 /analysis/metrics_paper
 /other/aliasing_experiment/config
 /other/aliasing_experiment/results/
+/other/material/hvEEGNet/library
+/data/pain_EEG/raw_data_part3
+/other/analysis/metrics_paper/plots
 
 # LaTeX compilation byproducts (the .log files are already ignored above)
 /other/notes/**/*.aux
@@ -228,3 +231,5 @@ wandb
 /other/notes/**/*.synctex.gz
 /other/notes/**/*.bbl
 /other/notes/**/*.blg
+/data/pain_EEG/xau2j-osfstorage-archive.zip
+/analysis/hvEEGNet/plots

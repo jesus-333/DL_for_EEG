@@ -1,0 +1,33 @@
+List of config file folder to copy inside `reconstruct_signal.py`
+
+./training/config/training_config/hpc/hvEEGNet_V2_505404798_d2a
+hvEEGNet_V2, single dataset : BNCI2014_001 subj 1. Fixed virtual positions.
+------------------------------
+
+./training/config/training_config/hpc/hvEEGNet_V2_607600559_d2a
+hvEEGNet_V2, single dataset : BNCI2014_001 subj 1. Learned virtual positions.
+------------------------------
+
+./training/config/training_config/hpc/hvEEGNet_V2_875480043_d2a
+hvEEGNet_V2, 2 subjects : BNCI2014_001 subj 1 + BNCI2015_004 subj 1. Fixed virtual positions.
+------------------------------
+
+./training/config/training_config/hpc/hvEEGNet_V2_635011393_d2a
+hvEEGNet_V2, 2 subjects : BNCI2014_001 subj 1 + BNCI2015_004 subj 1. Learned virtual positions.
+------------------------------
+
+./training/config/training_config/hpc/hvEEGNet_V2_529645152_d2a
+hvEEGNet_V2, 4 subjects : BNCI2014_001 subj 1-2 + BNCI2015_004 subj 1-2. Fixed virtual positions. (wandb name says 3_SUBJs, wrong)
+------------------------------
+
+./training/config/training_config/hpc/hvEEGNet_V2_284791296_d2a
+hvEEGNet_V2, 4 subjects : BNCI2014_001 subj 1-2 + BNCI2015_004 subj 1-2. Learned virtual positions. (wandb name says 3_SUBJs, wrong)
+------------------------------
+
+./training/config/training_config/hpc/hvEEGNet_V2_148703376_d2a
+hvEEGNet_V2, 6 subjects : BNCI2014_001 subj 1-3 + BNCI2015_004 subj 1-3. Fixed virtual positions.
+------------------------------
+
+./training/config/training_config/hpc/hvEEGNet_V2_517438198_d2a
+hvEEGNet_V2, 6 subjects : BNCI2014_001 subj 1-3 + BNCI2015_004 subj 1-3. Learned virtual positions.
+------------------------------

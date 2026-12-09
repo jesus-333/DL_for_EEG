@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 
 # Author :  Alberto Zancanaro <alberto.zancanaro@uni.lu>
 
@@ -13,8 +13,7 @@ set -e
 # Note that the seed is generated before without using the SLURM job ID. The reason 
 # 1. This method can be used also for the non-SLURM execution of the script, e.g. on a local machine.
 # 2. I need the seed to create the copy of the config files for the specific training run. Moving the copy inside the SLURM script would implies that queued jobs would access the same config starting file.
-seed=($RANDOM + 1)
-seed=($(((RANDOM << 15) | RANDOM )) + 1)
+seed=$(( ((RANDOM << 15) | RANDOM) + 1 ))
 
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 # Settings
