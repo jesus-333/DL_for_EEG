@@ -30,11 +30,18 @@ Example of usage (on the HPC run it inside a SLURM job/interactive session, not 
 
 The datasets are downloaded inside ${SCRATCH}/mne_data (change with --download_dir).
 The json is updated after each dataset, so if the job is killed it can be relaunched: datasets already in the json are skipped (use --overwrite to redo them).
+Datasets that failed in a previous launch are tried again, unless --skip_errors is given.
+
+Each dataset is processed in its own child process. If it runs out of memory (the OS kills it) or takes longer than --timeout,
+only that dataset is recorded as an error and the script moves on to the next one.
 """
 
 import argparse
 import json
+import multiprocessing
 import os
+import queue
+import time
 import traceback
 
 import moabb
@@ -48,6 +55,8 @@ def parse_args() :
     parser.add_argument("--download_dir", type = str, default = None, help = "Where moabb/MNE downloads the data. Default: ${SCRATCH}/mne_data.")
     parser.add_argument("--datasets", type = str, nargs = "+", default = None, help = "Names of the datasets to process (class names, e.g. BNCI2014_001). Default: all moabb datasets.")
     parser.add_argument("--overwrite", action = "store_true", help = "Process again the datasets already present in the json.")
+    parser.add_argument("--skip_errors", action = "store_true", help = "Skip the datasets that failed in a previous launch (listed in the errors of the json).")
+    parser.add_argument("--timeout", type = float, default = 3600, help = "Maximum time (seconds) for a single dataset before it is stopped and recorded as an error. Default: 3600.")
     return parser.parse_args()
 
 
@@ -95,6 +104,52 @@ def get_sessions_runs(dataset) :
         sessions   = sessions,
     )
 
+
+def worker(name, download_dir, result_queue) :
+    """
+    Run in a child process: download the first subject of a dataset and put the result in the queue.
+    """
+    moabb.utils.set_download_dir(download_dir)
+    moabb.set_log_level("ERROR")
+
+    try :
+        info = get_sessions_runs(dataset_dict[name]())
+        result_queue.put(("ok", info))
+    except Exception as e :
+        traceback.print_exc()
+        result_queue.put(("error", "{}: {}".format(type(e).__name__, e)))
+
+
+def process_dataset_in_child(ctx, name, download_dir, timeout) :
+    """
+    Process a dataset in a separate process, so that a crash (e.g. out of memory) or a hang does not stop the whole script.
+    Returns ("ok", info) or ("error", message).
+    """
+    result_queue = ctx.Queue()
+    process = ctx.Process(target = worker, args = (name, download_dir, result_queue))
+    process.start()
+    t_start = time.time()
+
+    # Poll the queue instead of joining first: the child may block until its result is read.
+    result = None
+    while result is None :
+        try :
+            result = result_queue.get(timeout = 5)
+        except queue.Empty :
+            if not process.is_alive() :
+                # The child died without sending a result (e.g. killed by the OS for out of memory)
+                try : result = result_queue.get(timeout = 1)
+                except queue.Empty :
+                    exitcode = process.exitcode
+                    hint = " (SIGKILL, usually out of memory)" if exitcode == -9 else ""
+                    result = ("error", "Child process died with exit code {}{}".format(exitcode, hint))
+            elif time.time() - t_start > timeout :
+                process.kill()
+                result = ("error", "Timeout: stopped after {:.0f} s".format(timeout))
+
+    process.join()
+    return result
+
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
 def main() :
@@ -118,23 +173,29 @@ def main() :
 
     sessions_runs_map = load_existing_map(args.path_save)
 
-    for i, (name, dataset_class) in enumerate(all_datasets.items()) :
+    # "spawn" starts each child from a clean interpreter, so memory used by a dataset is fully released when its process ends.
+    ctx = multiprocessing.get_context("spawn")
+
+    for i, name in enumerate(all_datasets) :
         print("[{}/{}] {}".format(i + 1, len(all_datasets), name), flush = True)
 
         if name in sessions_runs_map["datasets"] and not args.overwrite :
             print("\tAlready in the json, skipped")
             continue
 
-        try :
-            info = get_sessions_runs(dataset_class())
-            sessions_runs_map["datasets"][name] = info
+        if name in sessions_runs_map["errors"] and args.skip_errors :
+            print("\tFailed in a previous launch, skipped (--skip_errors)")
+            continue
+
+        # Some datasets can fail (server down, credentials needed, moabb bugs, out of memory, ...). Keep going with the others.
+        status, payload = process_dataset_in_child(ctx, name, download_dir, args.timeout)
+        if status == "ok" :
+            sessions_runs_map["datasets"][name] = payload
             sessions_runs_map["errors"].pop(name, None)
-            for session_name, runs in info["sessions"].items() : print("\tsession {} -> runs {}".format(session_name, runs))
-        except Exception as e :
-            # Some datasets can fail (server down, credentials needed, ...). Keep going with the others.
-            sessions_runs_map["errors"][name] = "{}: {}".format(type(e).__name__, e)
-            print("\tERROR {}".format(sessions_runs_map["errors"][name]))
-            traceback.print_exc()
+            for session_name, runs in payload["sessions"].items() : print("\tsession {} -> runs {}".format(session_name, runs))
+        else :
+            sessions_runs_map["errors"][name] = payload
+            print("\tERROR {}".format(payload))
 
         save_map(sessions_runs_map, args.path_save)
 
