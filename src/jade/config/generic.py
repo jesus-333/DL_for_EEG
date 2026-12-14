@@ -129,7 +129,6 @@ class generic_config :
 
         return dataclasses.asdict(self)
 
-
     @classmethod
     def from_dict(cls, data : dict) -> "generic_config" :
         """
