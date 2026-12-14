@@ -10,7 +10,7 @@ model_artifact_name = "hvEEGNet_V2"
 # wandb entity (user or team) that owns the project. Leave commented to use your default entity.
 entity = "alberto_zancanaro_academic"
 # Human-readable run name. Leave commented to let wandb assign a random one.
-name_training_run = "test_WITH_learn_position"
+name_training_run = "test_NO_learn_position_3_SUBJs"
 # Free-text notes attached to the run.
 # notes = "some notes about this run"
 # wandb group the run belongs to (runs of the same group are shown together in the wandb UI). Leave commented for no group.
