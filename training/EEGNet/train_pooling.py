@@ -43,8 +43,16 @@ from jade.training import classifier, logging_utils
 
 pooling_layer_list = ['default', 'blur', 'dwt', 'max', 'sinc'] # default is the original EEGNet average pooling layer
 
-# Options are BNCI2014_001 (Dataset 2a BCI Competition IV), Schirrmeister2017 (High Gamma Dataset), Weibo2014, Cho2017
-dataset_name = "Cho2017"
+# Options are BNCI2014_001 , 
+# BNCI2014_001 (Dataset 2a BCI Competition IV)
+# Schirrmeister2017 (High Gamma Dataset)
+# Weibo2014 (It seems it does not work... problem with download from moabb)
+# Cho2017
+# Wairagkar2018 (It seems it does not work... problem with download from moabb)
+# Wu2020 
+# Ofner2017
+# Tavakolan2017
+dataset_name = "BNCI2014_001"
 
 # Used when kernels are resized for dataset with sampling frequency different from 128 Hz.
 # If True, the kernel size will be forced to be odd. If False, the kernel size will be rounded to the nearest integer.
@@ -109,6 +117,15 @@ elif dataset_config_dict['dataset_name'] == "Weibo2014" :
 elif dataset_config_dict['dataset_name'] == "Cho2017" :
     subjects_list = np.arange(1, 53) # Cho2017 has 52 subjects. Arange create a list from start (included) to end (excluded)
     training_config_dict['wandb']['project_name'] = "EEGNet_pooling_Cho2017"
+elif dataset_config_dict['dataset_name'] == "Wu2020" :
+    subjects_list = [1, 2, 3, 4, 5, 6]
+    training_config_dict['wandb']['project_name'] = "EEGNet_pooling_Wu2020"
+elif dataset_config_dict['dataset_name'] == "Ofner2017" :
+    subjects_list = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    training_config_dict['wandb']['project_name'] = "EEGNet_pooling_Ofner2017"
+elif dataset_config_dict['dataset_name'] == "Tavakolan2017" :
+    subjects_list = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    training_config_dict['wandb']['project_name'] = "EEGNet_pooling_Tavakolan2017"
 else :
     raise ValueError(f"Invalid dataset name {dataset_config_dict['dataset_name']}")
 
@@ -139,7 +156,9 @@ for i in range(len(subjects_list)) :
     # Get subject and update the dataset config with the current subject
     subject = int(subjects_list[i])
     dataset_config_dict["subjects"] = [subject]
-    seed = np.random.randint(0, 100000000) # Random seed for each training run. Note that the seed is also used as run_id for wandb. Keeping the same seed means that all the trainings will be logged on the same wandb run
+
+    # Random seed for each subject.
+    seed = np.random.randint(0, 100000000) 
 
     # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
     # Dataset creation

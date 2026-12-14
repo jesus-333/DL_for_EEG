@@ -56,6 +56,11 @@ multi_lr_scheduler_config_name=""
 multi_wandb_config_name=""
 multi_slurm_config_name=""   # SLURM parameters of each run (keys : time, mem, partition, qos)
 
+# Name of the multi-training (optional). It is the wandb group of the runs and the name of the folder with their config (./training/config/training_config/hpc/<name>/).
+# If empty, an automatic name is used : <model_name>_multi_<random id>.
+# If you reuse a name, the new runs are added to the same wandb group and folder as the previous ones (the run folders do not collide, each run has its own seed).
+multi_group_name=""
+
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 # Case insensitive paths (same function of 0_launch_sbatch_single_training.sh)
 
@@ -155,20 +160,39 @@ fi
 # - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 # Folders
 
-# Id of the multi-training (random positive integer). Its name is also the wandb group of the runs.
-multi_id=$(( ((RANDOM << 15) | RANDOM) + 1 ))
-multi_name="${model_name}_multi_${multi_id}"
+# Name of the multi-training, also the wandb group of the runs. If not specified in the settings, automatic name with a random positive id.
+if [ -n "${multi_group_name}" ] ; then
+	multi_name="${multi_group_name}"
+else
+	multi_id=$(( ((RANDOM << 15) | RANDOM) + 1 ))
+	multi_name="${model_name}_multi_${multi_id}"
+fi
 path_multi_folder="./training/config/training_config/hpc/${multi_name}/"
+
+# Remember if the folder already exists (a reused name), so that a failed launch does not delete the config of the previous runs
+if [ -d "${path_multi_folder}" ] ; then
+	multi_folder_existed=1
+else
+	multi_folder_existed=0
+fi
 
 # Temporary folder for the merged starting config of every run (deleted at the end)
 path_tmp_folder=$(mktemp -d)
 
-# At exit : delete the temporary folder. If the jobs were not submitted (an error before the submission), delete also the config of the multi-training.
+# At exit : delete the temporary folder. If the jobs were not submitted (an error before the submission), delete also the config created by this launch
+# (the whole multi-training folder if it is new, only the run folders of this launch if the folder already existed).
 validation_ok=0
+created_run_folder_list=()
 cleanup() {
 	rm -rf "${path_tmp_folder}"
 	if [ "${validation_ok}" -eq 0 ] ; then
-		rm -rf "${path_multi_folder}"
+		if [ "${multi_folder_existed}" -eq 0 ] ; then
+			rm -rf "${path_multi_folder}"
+		else
+			for path_created in "${created_run_folder_list[@]}" ; do
+				rm -rf "${path_created}"
+			done
+		fi
 		echo "No job submitted (error during the preparation of the config files)."
 	fi
 }
@@ -249,6 +273,7 @@ for (( idx_run = 0 ; idx_run < n_runs ; idx_run++ )) ; do
 
 	path_new_location="${path_multi_folder}${job_name}/"
 	mkdir -p "${path_new_location}"
+	created_run_folder_list+=("${path_new_location}")
 
 	echo "%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%"
 	echo "Run ${idx_str} / $(printf '%02d' $(( n_runs - 1 ))) : ${job_name} (seed ${seed})"
