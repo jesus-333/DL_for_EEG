@@ -1,0 +1,2969 @@
+{
+    "datasets": {
+        "AlexMI": {
+            "subject": 1,
+            "n_subjects": 8,
+            "paradigm": "imagery",
+            "sfreq": 512.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ]
+            }
+        },
+        "BI2012": {
+            "subject": 1,
+            "n_subjects": 25,
+            "paradigm": "p300",
+            "sfreq": 128.0,
+            "sessions": {
+                "0": [
+                    "0training"
+                ]
+            }
+        },
+        "BI2013a": {
+            "subject": 1,
+            "n_subjects": 24,
+            "paradigm": "p300",
+            "sfreq": 512.0,
+            "sessions": {
+                "0": [
+                    "2"
+                ],
+                "7": [
+                    "2"
+                ],
+                "6": [
+                    "2"
+                ],
+                "4": [
+                    "2"
+                ],
+                "2": [
+                    "2"
+                ],
+                "1": [
+                    "2"
+                ],
+                "3": [
+                    "2"
+                ],
+                "5": [
+                    "2"
+                ]
+            }
+        },
+        "BI2014a": {
+            "subject": 1,
+            "n_subjects": 64,
+            "paradigm": "p300",
+            "sfreq": 512.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ]
+            }
+        },
+        "BI2014b": {
+            "subject": 1,
+            "n_subjects": 38,
+            "paradigm": "p300",
+            "sfreq": 512.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ]
+            }
+        },
+        "BI2015a": {
+            "subject": 1,
+            "n_subjects": 43,
+            "paradigm": "p300",
+            "sfreq": 512.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ],
+                "1": [
+                    "0"
+                ],
+                "2": [
+                    "0"
+                ]
+            }
+        },
+        "BI2015b": {
+            "subject": 1,
+            "n_subjects": 44,
+            "paradigm": "p300",
+            "sfreq": 512.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2",
+                    "3"
+                ]
+            }
+        },
+        "BNCI2003_004": {
+            "subject": 1,
+            "n_subjects": 5,
+            "paradigm": "imagery",
+            "sfreq": 100.0,
+            "sessions": {
+                "0train": [
+                    "0"
+                ]
+            }
+        },
+        "BNCI2014_001": {
+            "subject": 1,
+            "n_subjects": 9,
+            "paradigm": "imagery",
+            "sfreq": 250.0,
+            "sessions": {
+                "0train": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                ],
+                "1test": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                ]
+            }
+        },
+        "BNCI2014_002": {
+            "subject": 1,
+            "n_subjects": 14,
+            "paradigm": "imagery",
+            "sfreq": 512.0,
+            "sessions": {
+                "0": [
+                    "0train",
+                    "1train",
+                    "2train",
+                    "3train",
+                    "4train",
+                    "5test",
+                    "6test",
+                    "7test"
+                ]
+            }
+        },
+        "BNCI2014_004": {
+            "subject": 1,
+            "n_subjects": 9,
+            "paradigm": "imagery",
+            "sfreq": 250.0,
+            "sessions": {
+                "0train": [
+                    "0"
+                ],
+                "1train": [
+                    "0"
+                ],
+                "2train": [
+                    "0"
+                ],
+                "3test": [
+                    "0"
+                ],
+                "4test": [
+                    "0"
+                ]
+            }
+        },
+        "BNCI2014_008": {
+            "subject": 1,
+            "n_subjects": 8,
+            "paradigm": "p300",
+            "sfreq": 256.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ]
+            }
+        },
+        "BNCI2014_009": {
+            "subject": 1,
+            "n_subjects": 10,
+            "paradigm": "p300",
+            "sfreq": 256.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ],
+                "1": [
+                    "0"
+                ],
+                "2": [
+                    "0"
+                ]
+            }
+        },
+        "BNCI2015_001": {
+            "subject": 1,
+            "n_subjects": 12,
+            "paradigm": "imagery",
+            "sfreq": 512.0,
+            "sessions": {
+                "0A": [
+                    "0"
+                ],
+                "1B": [
+                    "0"
+                ]
+            }
+        },
+        "BNCI2015_003": {
+            "subject": 1,
+            "n_subjects": 10,
+            "paradigm": "p300",
+            "sfreq": 256.0,
+            "sessions": {
+                "0": [
+                    "0train",
+                    "1test"
+                ]
+            }
+        },
+        "BNCI2015_004": {
+            "subject": 1,
+            "n_subjects": 9,
+            "paradigm": "imagery",
+            "sfreq": 256.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ],
+                "1": [
+                    "0"
+                ]
+            }
+        },
+        "BNCI2015_006": {
+            "subject": 1,
+            "n_subjects": 11,
+            "paradigm": "p300",
+            "sfreq": 200.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ]
+            }
+        },
+        "BNCI2015_007": {
+            "subject": 1,
+            "n_subjects": 16,
+            "paradigm": "p300",
+            "sfreq": 100.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1"
+                ]
+            }
+        },
+        "BNCI2015_008": {
+            "subject": 1,
+            "n_subjects": 13,
+            "paradigm": "p300",
+            "sfreq": 250.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1"
+                ]
+            }
+        },
+        "BNCI2015_009": {
+            "subject": 1,
+            "n_subjects": 21,
+            "paradigm": "p300",
+            "sfreq": 250.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1"
+                ]
+            }
+        },
+        "BNCI2015_010": {
+            "subject": 1,
+            "n_subjects": 12,
+            "paradigm": "p300",
+            "sfreq": 200.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1"
+                ]
+            }
+        },
+        "BNCI2015_012": {
+            "subject": 1,
+            "n_subjects": 10,
+            "paradigm": "p300",
+            "sfreq": 250.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1"
+                ]
+            }
+        },
+        "BNCI2015_013": {
+            "subject": 1,
+            "n_subjects": 6,
+            "paradigm": "p300",
+            "sfreq": 512.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ],
+                "1": [
+                    "0"
+                ],
+                "2": [
+                    "0"
+                ],
+                "3": [
+                    "0"
+                ],
+                "4": [
+                    "0"
+                ],
+                "5": [
+                    "0"
+                ],
+                "6": [
+                    "0"
+                ],
+                "7": [
+                    "0"
+                ],
+                "8": [
+                    "0"
+                ],
+                "9": [
+                    "0"
+                ],
+                "10": [
+                    "0"
+                ],
+                "11": [
+                    "0"
+                ],
+                "12": [
+                    "0"
+                ],
+                "13": [
+                    "0"
+                ],
+                "14": [
+                    "0"
+                ],
+                "15": [
+                    "0"
+                ],
+                "16": [
+                    "0"
+                ],
+                "17": [
+                    "0"
+                ],
+                "18": [
+                    "0"
+                ],
+                "19": [
+                    "0"
+                ]
+            }
+        },
+        "BNCI2019_001": {
+            "subject": 1,
+            "n_subjects": 10,
+            "paradigm": "imagery",
+            "sfreq": 256.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8"
+                ]
+            }
+        },
+        "BNCI2020_001": {
+            "subject": 1,
+            "n_subjects": 45,
+            "paradigm": "imagery",
+            "sfreq": 256.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ]
+            }
+        },
+        "BNCI2020_002": {
+            "subject": 1,
+            "n_subjects": 18,
+            "paradigm": "p300",
+            "sfreq": 250.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ]
+            }
+        },
+        "BNCI2022_001": {
+            "subject": 1,
+            "n_subjects": 13,
+            "paradigm": "imagery",
+            "sfreq": 256.0,
+            "sessions": {
+                "0task": [
+                    "0"
+                ]
+            }
+        },
+        "BNCI2024_001": {
+            "subject": 1,
+            "n_subjects": 20,
+            "paradigm": "imagery",
+            "sfreq": 500.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1"
+                ]
+            }
+        },
+        "BNCI2025_001": {
+            "subject": 1,
+            "n_subjects": 20,
+            "paradigm": "imagery",
+            "sfreq": 500.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ]
+            }
+        },
+        "BNCI2025_002": {
+            "subject": 1,
+            "n_subjects": 10,
+            "paradigm": "imagery",
+            "sfreq": 200.0,
+            "sessions": {
+                "0ses1": [
+                    "0perc0",
+                    "1perc50",
+                    "2perc100"
+                ],
+                "1ses2": [
+                    "0perc0",
+                    "1perc50",
+                    "2perc100"
+                ],
+                "2ses3": [
+                    "0perc0",
+                    "1perc50",
+                    "2perc100"
+                ]
+            }
+        },
+        "Beetl2021_A": {
+            "subject": 1,
+            "n_subjects": 3,
+            "paradigm": "imagery",
+            "sfreq": 500.0,
+            "sessions": {
+                "0": [
+                    "0finaltrain",
+                    "1finaltest"
+                ]
+            }
+        },
+        "Beetl2021_B": {
+            "subject": 4,
+            "n_subjects": 2,
+            "paradigm": "imagery",
+            "sfreq": 200.0,
+            "sessions": {
+                "0": [
+                    "0finaltrain",
+                    "1finaltest"
+                ]
+            }
+        },
+        "Cattan2019_PHMD": {
+            "subject": 1,
+            "n_subjects": 12,
+            "paradigm": "rstate",
+            "sfreq": 512.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ]
+            }
+        },
+        "Cattan2019_VR": {
+            "subject": 1,
+            "n_subjects": 21,
+            "paradigm": "p300",
+            "sfreq": 512.0,
+            "sessions": {
+                "0VR": [
+                    "0block0rep0",
+                    "1block0rep1",
+                    "2block0rep2",
+                    "3block0rep3",
+                    "4block0rep4",
+                    "5block1rep0",
+                    "6block1rep1",
+                    "7block1rep2",
+                    "8block1rep3",
+                    "9block1rep4",
+                    "10block2rep0",
+                    "11block2rep1",
+                    "12block2rep2",
+                    "13block2rep3",
+                    "14block2rep4",
+                    "15block3rep0",
+                    "16block3rep1",
+                    "17block3rep2",
+                    "18block3rep3",
+                    "19block3rep4",
+                    "20block4rep0",
+                    "21block4rep1",
+                    "22block4rep2",
+                    "23block4rep3",
+                    "24block4rep4",
+                    "25block5rep0",
+                    "26block5rep1",
+                    "27block5rep2",
+                    "28block5rep3",
+                    "29block5rep4",
+                    "30block6rep0",
+                    "31block6rep1",
+                    "32block6rep2",
+                    "33block6rep3",
+                    "34block6rep4",
+                    "35block7rep0",
+                    "36block7rep1",
+                    "37block7rep2",
+                    "38block7rep3",
+                    "39block7rep4",
+                    "40block8rep0",
+                    "41block8rep1",
+                    "42block8rep2",
+                    "43block8rep3",
+                    "44block8rep4",
+                    "45block9rep0",
+                    "46block9rep1",
+                    "47block9rep2",
+                    "48block9rep3",
+                    "49block9rep4",
+                    "50block10rep0",
+                    "51block10rep1",
+                    "52block10rep2",
+                    "53block10rep3",
+                    "54block10rep4",
+                    "55block11rep0",
+                    "56block11rep1",
+                    "57block11rep2",
+                    "58block11rep3",
+                    "59block11rep4"
+                ],
+                "1PC": [
+                    "0block0rep0",
+                    "1block0rep1",
+                    "2block0rep2",
+                    "3block0rep3",
+                    "4block0rep4",
+                    "5block1rep0",
+                    "6block1rep1",
+                    "7block1rep2",
+                    "8block1rep3",
+                    "9block1rep4",
+                    "10block2rep0",
+                    "11block2rep1",
+                    "12block2rep2",
+                    "13block2rep3",
+                    "14block2rep4",
+                    "15block3rep0",
+                    "16block3rep1",
+                    "17block3rep2",
+                    "18block3rep3",
+                    "19block3rep4",
+                    "20block4rep0",
+                    "21block4rep1",
+                    "22block4rep2",
+                    "23block4rep3",
+                    "24block4rep4",
+                    "25block5rep0",
+                    "26block5rep1",
+                    "27block5rep2",
+                    "28block5rep3",
+                    "29block5rep4",
+                    "30block6rep0",
+                    "31block6rep1",
+                    "32block6rep2",
+                    "33block6rep3",
+                    "34block6rep4",
+                    "35block7rep0",
+                    "36block7rep1",
+                    "37block7rep2",
+                    "38block7rep3",
+                    "39block7rep4",
+                    "40block8rep0",
+                    "41block8rep1",
+                    "42block8rep2",
+                    "43block8rep3",
+                    "44block8rep4",
+                    "45block9rep0",
+                    "46block9rep1",
+                    "47block9rep2",
+                    "48block9rep3",
+                    "49block9rep4",
+                    "50block10rep0",
+                    "51block10rep1",
+                    "52block10rep2",
+                    "53block10rep3",
+                    "54block10rep4",
+                    "55block11rep0",
+                    "56block11rep1",
+                    "57block11rep2",
+                    "58block11rep3",
+                    "59block11rep4"
+                ]
+            }
+        },
+        "Chailloux2020": {
+            "subject": 1,
+            "n_subjects": 19,
+            "paradigm": "p300",
+            "sfreq": 256.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4"
+                ],
+                "1": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4"
+                ],
+                "2": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4"
+                ]
+            }
+        },
+        "Chang2025": {
+            "subject": 1,
+            "n_subjects": 28,
+            "paradigm": "imagery",
+            "sfreq": 1000.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ],
+                "1": [
+                    "0"
+                ],
+                "2": [
+                    "0"
+                ]
+            }
+        },
+        "Chen2017SingleFlicker": {
+            "subject": 1,
+            "n_subjects": 12,
+            "paradigm": "ssvep",
+            "sfreq": 512.0,
+            "sessions": {
+                "1": [
+                    "0"
+                ]
+            }
+        },
+        "Cho2017": {
+            "subject": 1,
+            "n_subjects": 52,
+            "paradigm": "imagery",
+            "sfreq": 512.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ]
+            }
+        },
+        "Dong2023": {
+            "subject": 1,
+            "n_subjects": 59,
+            "paradigm": "ssvep",
+            "sfreq": 250.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ]
+            }
+        },
+        "Dreyer2023": {
+            "subject": 1,
+            "n_subjects": 87,
+            "paradigm": "imagery",
+            "sfreq": 512.0,
+            "sessions": {
+                "0": [
+                    "0R1acquisition",
+                    "1R2acquisition",
+                    "2R3online",
+                    "3R4online",
+                    "4R5online",
+                    "5R6online"
+                ]
+            }
+        },
+        "Dreyer2023A": {
+            "subject": 1,
+            "n_subjects": 60,
+            "paradigm": "imagery",
+            "sfreq": 512.0,
+            "sessions": {
+                "0": [
+                    "0R1acquisition",
+                    "1R2acquisition",
+                    "2R3online",
+                    "3R4online",
+                    "4R5online",
+                    "5R6online"
+                ]
+            }
+        },
+        "Dreyer2023B": {
+            "subject": 61,
+            "n_subjects": 21,
+            "paradigm": "imagery",
+            "sfreq": 512.0,
+            "sessions": {
+                "0": [
+                    "0R1acquisition",
+                    "1R2acquisition",
+                    "2R3online",
+                    "3R4online",
+                    "4R5online",
+                    "5R6online"
+                ]
+            }
+        },
+        "Dreyer2023C": {
+            "subject": 82,
+            "n_subjects": 6,
+            "paradigm": "imagery",
+            "sfreq": 512.0,
+            "sessions": {
+                "0": [
+                    "0R1acquisition",
+                    "1R2acquisition",
+                    "2R3online",
+                    "3R4online",
+                    "4R5online",
+                    "5R6online"
+                ]
+            }
+        },
+        "EPFLP300": {
+            "subject": 1,
+            "n_subjects": 8,
+            "paradigm": "p300",
+            "sfreq": 2048.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                ],
+                "1": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                ],
+                "2": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                ],
+                "3": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                ]
+            }
+        },
+        "ErpCore2021_ERN": {
+            "subject": 1,
+            "n_subjects": 40,
+            "paradigm": "p300",
+            "sfreq": 1024.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ]
+            }
+        },
+        "ErpCore2021_LRP": {
+            "subject": 1,
+            "n_subjects": 40,
+            "paradigm": "p300",
+            "sfreq": 1024.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ]
+            }
+        },
+        "ErpCore2021_MMN": {
+            "subject": 1,
+            "n_subjects": 40,
+            "paradigm": "p300",
+            "sfreq": 1024.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ]
+            }
+        },
+        "ErpCore2021_N170": {
+            "subject": 1,
+            "n_subjects": 40,
+            "paradigm": "p300",
+            "sfreq": 1024.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ]
+            }
+        },
+        "ErpCore2021_N2pc": {
+            "subject": 1,
+            "n_subjects": 40,
+            "paradigm": "p300",
+            "sfreq": 1024.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ]
+            }
+        },
+        "ErpCore2021_N400": {
+            "subject": 1,
+            "n_subjects": 40,
+            "paradigm": "p300",
+            "sfreq": 1024.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ]
+            }
+        },
+        "ErpCore2021_P3": {
+            "subject": 1,
+            "n_subjects": 40,
+            "paradigm": "p300",
+            "sfreq": 1024.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ]
+            }
+        },
+        "Forenzo2023": {
+            "subject": 1,
+            "n_subjects": 25,
+            "paradigm": "imagery",
+            "sfreq": 1000.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2"
+                ],
+                "1": [
+                    "0",
+                    "1",
+                    "2"
+                ]
+            }
+        },
+        "Gao2026": {
+            "subject": 1,
+            "n_subjects": 22,
+            "paradigm": "imagery",
+            "sfreq": 1000.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2"
+                ],
+                "1": [
+                    "0",
+                    "1",
+                    "2"
+                ]
+            }
+        },
+        "GrosseWentrup2009": {
+            "subject": 1,
+            "n_subjects": 10,
+            "paradigm": "imagery",
+            "sfreq": 500.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ]
+            }
+        },
+        "GuttmannFlury2025_ME": {
+            "subject": 1,
+            "n_subjects": 31,
+            "paradigm": "imagery",
+            "sfreq": 1000.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ]
+            }
+        },
+        "GuttmannFlury2025_MI": {
+            "subject": 1,
+            "n_subjects": 31,
+            "paradigm": "imagery",
+            "sfreq": 1000.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ]
+            }
+        },
+        "GuttmannFlury2025_P300": {
+            "subject": 1,
+            "n_subjects": 31,
+            "paradigm": "p300",
+            "sfreq": 1000.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ]
+            }
+        },
+        "GuttmannFlury2025_SSVEP": {
+            "subject": 1,
+            "n_subjects": 31,
+            "paradigm": "ssvep",
+            "sfreq": 1000.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ]
+            }
+        },
+        "Han2024Fatigue": {
+            "subject": 1,
+            "n_subjects": 24,
+            "paradigm": "ssvep",
+            "sfreq": 1000.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ],
+                "1": [
+                    "0"
+                ]
+            }
+        },
+        "HefmiIch2025": {
+            "subject": 1,
+            "n_subjects": 37,
+            "paradigm": "imagery",
+            "sfreq": 256.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ],
+                "1": [
+                    "0"
+                ],
+                "2": [
+                    "0"
+                ]
+            }
+        },
+        "Hinss2021": {
+            "subject": 1,
+            "n_subjects": 15,
+            "paradigm": "rstate",
+            "sfreq": 500.0,
+            "sessions": {
+                "1": [
+                    "0"
+                ],
+                "2": [
+                    "0"
+                ]
+            }
+        },
+        "Huebner2017": {
+            "subject": 1,
+            "n_subjects": 13,
+            "paradigm": "p300",
+            "sfreq": 1000.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8"
+                ],
+                "1": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8"
+                ],
+                "2": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8"
+                ]
+            }
+        },
+        "Huebner2018": {
+            "subject": 1,
+            "n_subjects": 12,
+            "paradigm": "p300",
+            "sfreq": 1000.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "9",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8"
+                ],
+                "1": [
+                    "0",
+                    "9",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8"
+                ],
+                "2": [
+                    "0",
+                    "9",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8"
+                ]
+            }
+        },
+        "Brandl2020": {
+            "subject": 1,
+            "n_subjects": 16,
+            "paradigm": "imagery",
+            "sfreq": 1000.0,
+            "sessions": {
+                "0": [
+                    "0calibration",
+                    "1clean",
+                    "2eyesclosed",
+                    "3news",
+                    "4numbers",
+                    "5flicker",
+                    "6stimulation"
+                ]
+            }
+        },
+        "Jeong2020": {
+            "subject": 1,
+            "n_subjects": 25,
+            "paradigm": "imagery",
+            "sfreq": 1000.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2"
+                ],
+                "1": [
+                    "0",
+                    "1",
+                    "2"
+                ],
+                "2": [
+                    "0",
+                    "1",
+                    "2"
+                ]
+            }
+        },
+        "Kalunga2016": {
+            "subject": 1,
+            "n_subjects": 12,
+            "paradigm": "ssvep",
+            "sfreq": 256.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1"
+                ]
+            }
+        },
+        "Kaneshiro2015": {
+            "subject": 1,
+            "n_subjects": 10,
+            "paradigm": "p300",
+            "sfreq": 62.5,
+            "sessions": {
+                "0": [
+                    "0"
+                ]
+            }
+        },
+        "Kaya2018": {
+            "subject": 1,
+            "n_subjects": 7,
+            "paradigm": "imagery",
+            "sfreq": 200.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ]
+            }
+        },
+        "Kim2025BetaRange": {
+            "subject": 1,
+            "n_subjects": 40,
+            "paradigm": "ssvep",
+            "sfreq": 1024.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ],
+                "1": [
+                    "0"
+                ],
+                "2": [
+                    "0"
+                ],
+                "3": [
+                    "0"
+                ],
+                "4": [
+                    "0"
+                ],
+                "5": [
+                    "0"
+                ]
+            }
+        },
+        "Kojima2024A": {
+            "subject": 1,
+            "n_subjects": 11,
+            "paradigm": "p300",
+            "sfreq": 1000.0,
+            "sessions": {
+                "0": [
+                    "1low",
+                    "5mid",
+                    "6high",
+                    "2mid",
+                    "3high",
+                    "4low"
+                ]
+            }
+        },
+        "Kojima2024B": {
+            "subject": 1,
+            "n_subjects": 15,
+            "paradigm": "p300",
+            "sfreq": 1000.0,
+            "sessions": {
+                "0": [
+                    "12stream",
+                    "14stream",
+                    "22stream",
+                    "24stream",
+                    "32stream",
+                    "34stream",
+                    "44stream",
+                    "42stream",
+                    "54stream",
+                    "52stream",
+                    "64stream",
+                    "62stream"
+                ]
+            }
+        },
+        "Kumar2024": {
+            "subject": 1,
+            "n_subjects": 18,
+            "paradigm": "imagery",
+            "sfreq": 512.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2",
+                    "3"
+                ],
+                "1": [
+                    "0",
+                    "1",
+                    "2",
+                    "3"
+                ],
+                "2": [
+                    "0",
+                    "1",
+                    "2"
+                ],
+                "3": [
+                    "0",
+                    "1",
+                    "2"
+                ],
+                "4": [
+                    "0",
+                    "1",
+                    "2"
+                ],
+                "5": [
+                    "0",
+                    "1",
+                    "2"
+                ]
+            }
+        },
+        "Lee2019_ERP": {
+            "subject": 1,
+            "n_subjects": 54,
+            "paradigm": "p300",
+            "sfreq": 1000.0,
+            "sessions": {
+                "1": [
+                    "1train",
+                    "4test"
+                ]
+            }
+        },
+        "Lee2019_MI": {
+            "subject": 1,
+            "n_subjects": 54,
+            "paradigm": "imagery",
+            "sfreq": 1000.0,
+            "sessions": {
+                "1": [
+                    "1train"
+                ]
+            }
+        },
+        "Lee2019_SSVEP": {
+            "subject": 1,
+            "n_subjects": 54,
+            "paradigm": "ssvep",
+            "sfreq": 1000.0,
+            "sessions": {
+                "1": [
+                    "1train"
+                ]
+            }
+        },
+        "Lee2021Mobile_SSVEP": {
+            "subject": 1,
+            "n_subjects": 23,
+            "paradigm": "ssvep",
+            "sfreq": 500.0,
+            "sessions": {
+                "2": [
+                    "0"
+                ],
+                "4": [
+                    "0"
+                ]
+            }
+        },
+        "Lee2024_AC": {
+            "subject": 1,
+            "n_subjects": 10,
+            "paradigm": "p300",
+            "sfreq": 500.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8",
+                    "9",
+                    "10",
+                    "11",
+                    "12",
+                    "13",
+                    "14",
+                    "15",
+                    "16",
+                    "17",
+                    "18",
+                    "19",
+                    "20",
+                    "21",
+                    "22",
+                    "23",
+                    "24",
+                    "25",
+                    "26",
+                    "27",
+                    "28",
+                    "29",
+                    "30"
+                ]
+            }
+        },
+        "Lee2024_BS": {
+            "subject": 1,
+            "n_subjects": 14,
+            "paradigm": "p300",
+            "sfreq": 500.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8",
+                    "9",
+                    "10",
+                    "11",
+                    "12",
+                    "13",
+                    "14",
+                    "15",
+                    "16",
+                    "17",
+                    "18",
+                    "19",
+                    "20",
+                    "21",
+                    "22",
+                    "23",
+                    "24",
+                    "25",
+                    "26",
+                    "27",
+                    "28",
+                    "29"
+                ]
+            }
+        },
+        "Lee2024_DL": {
+            "subject": 1,
+            "n_subjects": 15,
+            "paradigm": "p300",
+            "sfreq": 500.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8",
+                    "9",
+                    "10",
+                    "11",
+                    "12",
+                    "13",
+                    "14",
+                    "15",
+                    "16",
+                    "17",
+                    "18",
+                    "19",
+                    "20",
+                    "21",
+                    "22",
+                    "23",
+                    "24",
+                    "25",
+                    "26",
+                    "27",
+                    "28",
+                    "29",
+                    "30"
+                ]
+            }
+        },
+        "Lee2024_EL": {
+            "subject": 1,
+            "n_subjects": 15,
+            "paradigm": "p300",
+            "sfreq": 500.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8",
+                    "9",
+                    "10",
+                    "11",
+                    "12",
+                    "13",
+                    "14",
+                    "15",
+                    "16",
+                    "17",
+                    "18",
+                    "19",
+                    "20",
+                    "21",
+                    "22",
+                    "23",
+                    "24",
+                    "25",
+                    "26",
+                    "27",
+                    "28",
+                    "29",
+                    "30"
+                ]
+            }
+        },
+        "Lee2024_TV": {
+            "subject": 1,
+            "n_subjects": 30,
+            "paradigm": "p300",
+            "sfreq": 500.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8",
+                    "9",
+                    "10",
+                    "11",
+                    "12",
+                    "13",
+                    "14",
+                    "15",
+                    "16",
+                    "17",
+                    "18",
+                    "19",
+                    "20",
+                    "21",
+                    "22",
+                    "23",
+                    "24",
+                    "25",
+                    "26",
+                    "27",
+                    "28",
+                    "29",
+                    "30",
+                    "31",
+                    "32",
+                    "33",
+                    "34",
+                    "35",
+                    "36",
+                    "37",
+                    "38",
+                    "39",
+                    "40",
+                    "41",
+                    "42",
+                    "43",
+                    "44",
+                    "45",
+                    "46",
+                    "47",
+                    "48",
+                    "49",
+                    "50",
+                    "51",
+                    "52",
+                    "53",
+                    "54",
+                    "55",
+                    "56",
+                    "57",
+                    "58",
+                    "59",
+                    "60",
+                    "61",
+                    "62",
+                    "63",
+                    "64",
+                    "65",
+                    "66",
+                    "67",
+                    "68",
+                    "69",
+                    "70",
+                    "71",
+                    "72",
+                    "73",
+                    "74",
+                    "75",
+                    "76",
+                    "77",
+                    "78",
+                    "79"
+                ]
+            }
+        },
+        "Liu2020BETA": {
+            "subject": 1,
+            "n_subjects": 70,
+            "paradigm": "ssvep",
+            "sfreq": 250.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ]
+            }
+        },
+        "Liu2022EldBETA": {
+            "subject": 1,
+            "n_subjects": 100,
+            "paradigm": "ssvep",
+            "sfreq": 1000.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ],
+                "1": [
+                    "0"
+                ],
+                "2": [
+                    "0"
+                ],
+                "3": [
+                    "0"
+                ],
+                "4": [
+                    "0"
+                ],
+                "5": [
+                    "0"
+                ],
+                "6": [
+                    "0"
+                ]
+            }
+        },
+        "Liu2024": {
+            "subject": 1,
+            "n_subjects": 50,
+            "paradigm": "imagery",
+            "sfreq": 500.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ]
+            }
+        },
+        "Liu2025": {
+            "subject": 1,
+            "n_subjects": 27,
+            "paradigm": "imagery",
+            "sfreq": 1000.0,
+            "sessions": {
+                "0pre": [
+                    "0",
+                    "1",
+                    "2",
+                    "3"
+                ]
+            }
+        },
+        "MAMEM1": {
+            "subject": 1,
+            "n_subjects": 11,
+            "paradigm": "ssvep",
+            "sfreq": 250.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2"
+                ]
+            }
+        },
+        "MAMEM2": {
+            "subject": 1,
+            "n_subjects": 11,
+            "paradigm": "ssvep",
+            "sfreq": 250.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4"
+                ]
+            }
+        },
+        "MAMEM3": {
+            "subject": 1,
+            "n_subjects": 11,
+            "paradigm": "ssvep",
+            "sfreq": 128.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8",
+                    "9"
+                ]
+            }
+        },
+        "Mainsah2025_A": {
+            "subject": 1,
+            "n_subjects": 13,
+            "paradigm": "p300",
+            "sfreq": 256.0000930697907,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8",
+                    "9",
+                    "10",
+                    "11",
+                    "12",
+                    "13",
+                    "14",
+                    "15",
+                    "16",
+                    "17",
+                    "18",
+                    "19",
+                    "20",
+                    "21",
+                    "22",
+                    "23",
+                    "24",
+                    "25",
+                    "26",
+                    "27",
+                    "28",
+                    "29"
+                ]
+            }
+        },
+        "Mainsah2025_B": {
+            "subject": 1,
+            "n_subjects": 19,
+            "paradigm": "p300",
+            "sfreq": 256.00008099666394,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8"
+                ],
+                "1": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8",
+                    "9"
+                ],
+                "2": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8",
+                    "9"
+                ],
+                "3": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8"
+                ],
+                "4": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8"
+                ],
+                "5": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8"
+                ],
+                "6": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8"
+                ],
+                "7": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8"
+                ]
+            }
+        },
+        "Mainsah2025_C": {
+            "subject": 1,
+            "n_subjects": 19,
+            "paradigm": "p300",
+            "sfreq": 256.0000775610915,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8",
+                    "9",
+                    "10",
+                    "11",
+                    "12",
+                    "13",
+                    "14",
+                    "15",
+                    "16",
+                    "17",
+                    "18"
+                ]
+            }
+        },
+        "Mainsah2025_D": {
+            "subject": 1,
+            "n_subjects": 17,
+            "paradigm": "p300",
+            "sfreq": 256.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8",
+                    "9",
+                    "10",
+                    "11",
+                    "12",
+                    "13",
+                    "14",
+                    "15",
+                    "16",
+                    "17"
+                ]
+            }
+        },
+        "Mainsah2025_E": {
+            "subject": 1,
+            "n_subjects": 8,
+            "paradigm": "p300",
+            "sfreq": 256.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8",
+                    "9",
+                    "10"
+                ]
+            }
+        },
+        "Mainsah2025_F": {
+            "subject": 3,
+            "n_subjects": 10,
+            "paradigm": "p300",
+            "sfreq": 256.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8"
+                ],
+                "1": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8"
+                ],
+                "2": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8"
+                ]
+            }
+        },
+        "Mainsah2025_G": {
+            "subject": 1,
+            "n_subjects": 20,
+            "paradigm": "p300",
+            "sfreq": 256.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8",
+                    "9",
+                    "10",
+                    "11",
+                    "12",
+                    "13",
+                    "14",
+                    "15"
+                ]
+            }
+        },
+        "Mainsah2025_H": {
+            "subject": 1,
+            "n_subjects": 16,
+            "paradigm": "p300",
+            "sfreq": 256.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8",
+                    "9",
+                    "10",
+                    "11",
+                    "12",
+                    "13",
+                    "14",
+                    "15",
+                    "16",
+                    "17",
+                    "18",
+                    "19",
+                    "20",
+                    "21",
+                    "22"
+                ]
+            }
+        },
+        "Mainsah2025_J": {
+            "subject": 1,
+            "n_subjects": 20,
+            "paradigm": "p300",
+            "sfreq": 256.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8",
+                    "9",
+                    "10",
+                    "11",
+                    "12",
+                    "13",
+                    "14",
+                    "15",
+                    "16",
+                    "17",
+                    "18",
+                    "19"
+                ]
+            }
+        },
+        "Mainsah2025_N": {
+            "subject": 1,
+            "n_subjects": 8,
+            "paradigm": "p300",
+            "sfreq": 256.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8",
+                    "9"
+                ],
+                "1": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8",
+                    "9"
+                ]
+            }
+        },
+        "Mainsah2025_P": {
+            "subject": 1,
+            "n_subjects": 19,
+            "paradigm": "p300",
+            "sfreq": 256.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                ],
+                "1": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                ]
+            }
+        },
+        "Mainsah2025_Q": {
+            "subject": 1,
+            "n_subjects": 36,
+            "paradigm": "p300",
+            "sfreq": 256.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8",
+                    "9"
+                ]
+            }
+        },
+        "Mainsah2025_R": {
+            "subject": 1,
+            "n_subjects": 20,
+            "paradigm": "p300",
+            "sfreq": 256.00011324306917,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8",
+                    "9",
+                    "10",
+                    "11"
+                ],
+                "1": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8",
+                    "9",
+                    "10",
+                    "11"
+                ]
+            }
+        },
+        "Mainsah2025_S2": {
+            "subject": 1,
+            "n_subjects": 24,
+            "paradigm": "p300",
+            "sfreq": 256.0000766323896,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8",
+                    "9",
+                    "10",
+                    "11"
+                ]
+            }
+        },
+        "Nakanishi2015": {
+            "subject": 1,
+            "n_subjects": 9,
+            "paradigm": "ssvep",
+            "sfreq": 256.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ]
+            }
+        },
+        "Ofner2017": {
+            "subject": 1,
+            "n_subjects": 15,
+            "paradigm": "imagery",
+            "sfreq": 512.0,
+            "sessions": {
+                "1imagination": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8",
+                    "9"
+                ],
+                "0execution": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6",
+                    "7",
+                    "8",
+                    "9"
+                ]
+            }
+        },
+        "PhysionetMI": {
+            "subject": 1,
+            "n_subjects": 109,
+            "paradigm": "imagery",
+            "sfreq": 160.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                ]
+            }
+        },
+        "Rodrigues2017": {
+            "subject": 1,
+            "n_subjects": 19,
+            "paradigm": "rstate",
+            "sfreq": 512.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ]
+            }
+        },
+        "RomaniBF2025ERP": {
+            "subject": 0,
+            "n_subjects": 22,
+            "paradigm": "p300",
+            "sfreq": 250.0,
+            "sessions": {
+                "0grain": [
+                    "1calibration"
+                ],
+                "1cb": [
+                    "1calibration"
+                ]
+            }
+        },
+        "Schirrmeister2017": {
+            "subject": 1,
+            "n_subjects": 14,
+            "paradigm": "imagery",
+            "sfreq": 500.0,
+            "sessions": {
+                "0": [
+                    "0train",
+                    "1test"
+                ]
+            }
+        },
+        "Simoes2020": {
+            "subject": 1,
+            "n_subjects": 15,
+            "paradigm": "p300",
+            "sfreq": 250.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1"
+                ],
+                "1": [
+                    "0",
+                    "1"
+                ],
+                "2": [
+                    "0",
+                    "1"
+                ],
+                "3": [
+                    "0",
+                    "1"
+                ],
+                "4": [
+                    "0",
+                    "1"
+                ],
+                "5": [
+                    "0",
+                    "1"
+                ],
+                "6": [
+                    "0",
+                    "1"
+                ]
+            }
+        },
+        "Sosulski2019": {
+            "subject": 1,
+            "n_subjects": 13,
+            "paradigm": "p300",
+            "sfreq": 1000.0,
+            "sessions": {
+                "0soa235": [
+                    "0soa235"
+                ],
+                "1soa235": [
+                    "0soa235"
+                ],
+                "2soa235": [
+                    "0soa235"
+                ],
+                "3soa235": [
+                    "0soa235"
+                ],
+                "4soa235": [
+                    "0soa235"
+                ],
+                "5soa596": [
+                    "0soa596"
+                ],
+                "6soa596": [
+                    "0soa596"
+                ],
+                "7soa596": [
+                    "0soa596"
+                ],
+                "8soa596": [
+                    "0soa596"
+                ],
+                "9soa596": [
+                    "0soa596"
+                ],
+                "10soa226": [
+                    "0soa226"
+                ],
+                "11soa226": [
+                    "0soa226"
+                ],
+                "12soa226": [
+                    "0soa226"
+                ],
+                "13soa226": [
+                    "0soa226"
+                ],
+                "14soa226": [
+                    "0soa226"
+                ],
+                "20soa518": [
+                    "0soa518"
+                ],
+                "21soa518": [
+                    "0soa518"
+                ],
+                "22soa518": [
+                    "0soa518"
+                ],
+                "23soa518": [
+                    "0soa518"
+                ],
+                "24soa518": [
+                    "0soa518"
+                ],
+                "25soa235": [
+                    "0soa235"
+                ],
+                "26soa235": [
+                    "0soa235"
+                ],
+                "27soa235": [
+                    "0soa235"
+                ],
+                "28soa235": [
+                    "0soa235"
+                ],
+                "29soa235": [
+                    "0soa235"
+                ],
+                "30soa596": [
+                    "0soa596"
+                ],
+                "31soa596": [
+                    "0soa596"
+                ],
+                "32soa596": [
+                    "0soa596"
+                ],
+                "33soa596": [
+                    "0soa596"
+                ],
+                "34soa596": [
+                    "0soa596"
+                ],
+                "35soa226": [
+                    "0soa226"
+                ],
+                "36soa226": [
+                    "0soa226"
+                ],
+                "37soa226": [
+                    "0soa226"
+                ],
+                "38soa226": [
+                    "0soa226"
+                ],
+                "39soa226": [
+                    "0soa226"
+                ],
+                "45soa518": [
+                    "0soa518"
+                ],
+                "46soa518": [
+                    "0soa518"
+                ],
+                "47soa518": [
+                    "0soa518"
+                ],
+                "48soa518": [
+                    "0soa518"
+                ],
+                "49soa518": [
+                    "0soa518"
+                ],
+                "50soa235": [
+                    "0soa235"
+                ],
+                "51soa235": [
+                    "0soa235"
+                ],
+                "52soa235": [
+                    "0soa235"
+                ],
+                "53soa235": [
+                    "0soa235"
+                ],
+                "54soa235": [
+                    "0soa235"
+                ],
+                "55soa596": [
+                    "0soa596"
+                ],
+                "56soa596": [
+                    "0soa596"
+                ],
+                "57soa596": [
+                    "0soa596"
+                ],
+                "58soa596": [
+                    "0soa596"
+                ],
+                "59soa596": [
+                    "0soa596"
+                ],
+                "60soa226": [
+                    "0soa226"
+                ],
+                "61soa226": [
+                    "0soa226"
+                ],
+                "62soa226": [
+                    "0soa226"
+                ],
+                "63soa226": [
+                    "0soa226"
+                ],
+                "64soa226": [
+                    "0soa226"
+                ],
+                "70soa518": [
+                    "0soa518"
+                ],
+                "71soa518": [
+                    "0soa518"
+                ],
+                "72soa518": [
+                    "0soa518"
+                ],
+                "73soa518": [
+                    "0soa518"
+                ],
+                "74soa518": [
+                    "0soa518"
+                ],
+                "75soa235": [
+                    "0soa235"
+                ],
+                "76soa235": [
+                    "0soa235"
+                ],
+                "77soa235": [
+                    "0soa235"
+                ],
+                "78soa235": [
+                    "0soa235"
+                ],
+                "79soa235": [
+                    "0soa235"
+                ],
+                "80soa596": [
+                    "0soa596"
+                ],
+                "81soa596": [
+                    "0soa596"
+                ],
+                "82soa596": [
+                    "0soa596"
+                ],
+                "83soa596": [
+                    "0soa596"
+                ],
+                "84soa596": [
+                    "0soa596"
+                ],
+                "85soa226": [
+                    "0soa226"
+                ],
+                "86soa226": [
+                    "0soa226"
+                ],
+                "87soa226": [
+                    "0soa226"
+                ],
+                "88soa226": [
+                    "0soa226"
+                ],
+                "89soa226": [
+                    "0soa226"
+                ],
+                "95soa518": [
+                    "0soa518"
+                ],
+                "96soa518": [
+                    "0soa518"
+                ],
+                "97soa518": [
+                    "0soa518"
+                ],
+                "98soa518": [
+                    "0soa518"
+                ],
+                "99soa518": [
+                    "0soa518"
+                ]
+            }
+        },
+        "Speier2017": {
+            "subject": 1,
+            "n_subjects": 10,
+            "paradigm": "p300",
+            "sfreq": 256.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2"
+                ],
+                "1": [
+                    "0",
+                    "1",
+                    "2"
+                ]
+            }
+        },
+        "Stieger2021": {
+            "subject": 1,
+            "n_subjects": 62,
+            "paradigm": "imagery",
+            "sfreq": 1000.0,
+            "sessions": {
+                "1": [
+                    "0"
+                ],
+                "2": [
+                    "0"
+                ],
+                "3": [
+                    "0"
+                ],
+                "4": [
+                    "0"
+                ],
+                "5": [
+                    "0"
+                ],
+                "6": [
+                    "0"
+                ],
+                "7": [
+                    "0"
+                ],
+                "8": [
+                    "0"
+                ],
+                "9": [
+                    "0"
+                ],
+                "10": [
+                    "0"
+                ],
+                "11": [
+                    "0"
+                ]
+            }
+        },
+        "Tavakolan2017": {
+            "subject": 1,
+            "n_subjects": 12,
+            "paradigm": "imagery",
+            "sfreq": 1000.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ],
+                "1": [
+                    "0"
+                ],
+                "2": [
+                    "0"
+                ],
+                "3": [
+                    "0"
+                ]
+            }
+        },
+        "Thielen2015": {
+            "subject": 1,
+            "n_subjects": 12,
+            "paradigm": "cvep",
+            "sfreq": 2048.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2"
+                ]
+            }
+        },
+        "Thielen2021": {
+            "subject": 1,
+            "n_subjects": 30,
+            "paradigm": "cvep",
+            "sfreq": 512.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4"
+                ]
+            }
+        },
+        "TrianaGuzman2024": {
+            "subject": 1,
+            "n_subjects": 32,
+            "paradigm": "imagery",
+            "sfreq": 250.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ]
+            }
+        },
+        "Wang2016": {
+            "subject": 1,
+            "n_subjects": 34,
+            "paradigm": "ssvep",
+            "sfreq": 250.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ]
+            }
+        },
+        "Wang2021Combined": {
+            "subject": 1,
+            "n_subjects": 8,
+            "paradigm": "ssvep",
+            "sfreq": 1000.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1"
+                ]
+            }
+        },
+        "Weibo2014": {
+            "subject": 1,
+            "n_subjects": 10,
+            "paradigm": "imagery",
+            "sfreq": 200.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ]
+            }
+        },
+        "Wu2020": {
+            "subject": 1,
+            "n_subjects": 6,
+            "paradigm": "imagery",
+            "sfreq": 1000.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2"
+                ]
+            }
+        },
+        "Yang2025": {
+            "subject": 1,
+            "n_subjects": 51,
+            "paradigm": "imagery",
+            "sfreq": 1000.0,
+            "sessions": {
+                "0": [
+                    "0"
+                ],
+                "1": [
+                    "0"
+                ],
+                "2": [
+                    "0"
+                ]
+            }
+        },
+        "Yi2025": {
+            "subject": 1,
+            "n_subjects": 18,
+            "paradigm": "imagery",
+            "sfreq": 1000.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4"
+                ]
+            }
+        },
+        "Zhang2025": {
+            "subject": 1,
+            "n_subjects": 15,
+            "paradigm": "p300",
+            "sfreq": 1000.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2",
+                    "3"
+                ],
+                "1": [
+                    "0",
+                    "1",
+                    "2",
+                    "3"
+                ],
+                "2": [
+                    "0",
+                    "1",
+                    "2",
+                    "3"
+                ],
+                "3": [
+                    "0",
+                    "1",
+                    "2",
+                    "3"
+                ]
+            }
+        },
+        "Zheng2020": {
+            "subject": 1,
+            "n_subjects": 14,
+            "paradigm": "p300",
+            "sfreq": 1000.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2"
+                ],
+                "1": [
+                    "0",
+                    "1",
+                    "2"
+                ]
+            }
+        },
+        "Zhou2016": {
+            "subject": 1,
+            "n_subjects": 4,
+            "paradigm": "imagery",
+            "sfreq": 250.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1"
+                ],
+                "1": [
+                    "0",
+                    "1"
+                ],
+                "2": [
+                    "0",
+                    "1"
+                ]
+            }
+        },
+        "Zhou2020": {
+            "subject": 1,
+            "n_subjects": 20,
+            "paradigm": "imagery",
+            "sfreq": 500.0,
+            "sessions": {
+                "0": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                ],
+                "1": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                ],
+                "2": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5",
+                    "6"
+                ],
+                "3": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                ],
+                "4": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                ],
+                "5": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                ],
+                "6": [
+                    "0",
+                    "1",
+                    "2",
+                    "3",
+                    "4",
+                    "5"
+                ]
+            }
+        },
+        "Zuo2025": {
+            "subject": 1,
+            "n_subjects": 30,
+            "paradigm": "imagery",
+            "sfreq": 500.0,
+            "sessions": {
+                "01": [
+                    "0"
+                ],
+                "02": [
+                    "0"
+                ],
+                "03": [
+                    "0"
+                ],
+                "04": [
+                    "0"
+                ],
+                "05": [
+                    "0"
+                ]
+            }
+        }
+    },
+    "errors": {
+        "BNCI2016_002": "KeyError: 88",
+        "CastillosBurstVEP100": "ValueError: The event_id dictionary has values that do not match any event codes in self.events. Please ensure that all values in event_id are present in self.events[:, 2]. Missing event codes: [np.int64(0)]",
+        "CastillosBurstVEP40": "ValueError: The event_id dictionary has values that do not match any event codes in self.events. Please ensure that all values in event_id are present in self.events[:, 2]. Missing event codes: [np.int64(0)]",
+        "CastillosCVEP100": "ValueError: The event_id dictionary has values that do not match any event codes in self.events. Please ensure that all values in event_id are present in self.events[:, 2]. Missing event codes: [np.int64(0)]",
+        "CastillosCVEP40": "ValueError: The event_id dictionary has values that do not match any event codes in self.events. Please ensure that all values in event_id are present in self.events[:, 2]. Missing event codes: [np.int64(0)]",
+        "Lee2021Mobile_ERP": "HTTPError: 503 Server Error: Service Unavailable for url: https://files.osf.io/v1/resources/r7s9b/providers/osfstorage/60fe65c8317620011637ed0f",
+        "Ma2020": "HTTPError: 400 Client Error: Bad Request for url: https://dataverse.harvard.edu/api/access/datafile/3658114",
+        "Mainsah2025_I": "HTTPError: 502 Server Error: Bad Gateway for url: https://physionet.org/files/bigp3bci/1.0.0/bigP3BCI-data/StudyI/I_01/SE001/Test/PB/I_01_SE001_PB_Test05.edf",
+        "Mainsah2025_K": "HTTPError: 502 Server Error: Bad Gateway for url: https://physionet.org/files/bigp3bci/1.0.0/bigP3BCI-data/StudyK/K_01/SE002/Test/AD/K_01_SE002_AD_Test04.edf",
+        "Mainsah2025_L": "HTTPError: 502 Server Error: Bad Gateway for url: https://physionet.org/files/bigp3bci/1.0.0/bigP3BCI-data/StudyL/L_01/SE001/Test/RC/L_01_SE001_RC_Test07.edf",
+        "Mainsah2025_M": "HTTPError: 502 Server Error: Bad Gateway for url: https://physionet.org/files/bigp3bci/1.0.0/bigP3BCI-data/StudyM/M_04/SE001/Test/CB/M_04_SE001_CB_Test02.edf",
+        "Mainsah2025_O": "HTTPError: 502 Server Error: Bad Gateway for url: https://physionet.org/files/bigp3bci/1.0.0/bigP3BCI-data/StudyO/O_01/SE001/Train/SUP/O_01_SE001_SUP_Train04.edf",
+        "Mainsah2025_S1": "HTTPError: 502 Server Error: Bad Gateway for url: https://physionet.org/files/bigp3bci/1.0.0/bigP3BCI-data/StudyS1/S1_01/SE001/Train/House/S1_01_SE001_House_Train02.edf",
+        "MartinezCagigal2023Checker": "BadZipFile: File is not a zip file",
+        "MartinezCagigal2023Pary": "BadZipFile: File is not a zip file",
+        "Rozado2015": "HTTPError: 504 Server Error: Gateway Time-out for url: https://dataverse.harvard.edu/api/access/datafile/2531738",
+        "Shin2017A": "AttributeError: You must accept licence term to download this dataset,set accept=True when instantiating the dataset.",
+        "Shin2017B": "AttributeError: You must accept licence term to download this dataset,set accept=True when instantiating the dataset.",
+        "Wairagkar2018": "AttributeError: 'str' object has no attribute 'infolist'",
+        "Zhang2017": "RuntimeError: RAR extraction failed with 7z (exit 2):\nERROR: /mnt/scratch/users/azancanaro/mne_data/MNE-zhang2017-data/files/9700792\nCan not open the file as archive\n\n"
+    }
+}
